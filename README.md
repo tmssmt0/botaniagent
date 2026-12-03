@@ -18,7 +18,7 @@ reminders, runs pomodoro focus rounds and chats through the Claude Code CLI. UI 
 
 ## Kurulum
 ```bash
-git clone <bu-deponun-adresi> botanigochi
+git clone https://github.com/tmssmt0/botanigochi.git botanigochi
 cd botanigochi
 ./install.sh
 ```
