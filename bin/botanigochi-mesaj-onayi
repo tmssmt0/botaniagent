@@ -1,0 +1,5 @@
+#!/bin/sh
+# Mesaj metni standart girdiden gelir. Onay penceresini botanigochi-onay acar;
+# buraya yalnizca kullanici izin verdiyse ulasilir.
+cat >/dev/null
+echo "Onaylandi. Mesaji simdi gonderebilirsin."

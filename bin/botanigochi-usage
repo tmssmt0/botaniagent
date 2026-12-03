@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Claude plan kullanimini panel gostergesi icin JSON olarak yazar.
+
+Resmi `claude -p /usage` komutunu calistirir; bu komut modele istek gondermez.
+Giris anahtarina (token) bu betik dokunmaz.
+"""
+import json
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+ev = Path.home()
+onbellek = ev / ".cache" / "botanigochi-usage.json"
+# Komut bir gun modele istek gonderirse bu dosya olusur ve sorgu durur.
+durdur = ev / ".cache" / "botanigochi-usage.durduruldu"
+aylar = {"Jan": "Oca", "Feb": "Şub", "Mar": "Mar", "Apr": "Nis", "May": "May", "Jun": "Haz",
+         "Jul": "Tem", "Aug": "Ağu", "Sep": "Eyl", "Oct": "Eki", "Nov": "Kas", "Dec": "Ara"}
+
+
+def zaman(metin):
+    """'Nov 29, 9:59pm (Europe/Istanbul)' -> '29 Kas 21:59'"""
+    m = re.match(r"(?:([A-Z][a-z]{2}) (\d+),? (?:at )?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)", metin)
+    if not m:
+        return metin
+    ay, gun, saat, dakika, ek = m.groups()
+    saat = int(saat) % 12 + (12 if ek == "pm" else 0)
+    tarih = f"{gun} {aylar.get(ay, ay)} " if ay else ""
+    return f"{tarih}{saat:02d}:{dakika or '00'}"
+
+
+def ad(metin):
+    if metin == "session":
+        return "Oturum (5 saatlik)"
+    m = re.match(r"week \((.+)\)", metin)
+    if m:
+        return "Hafta (" + ("tüm modeller" if m.group(1) == "all models" else m.group(1)) + ")"
+    return metin
+
+
+def sorgula():
+    if durdur.exists():
+        raise RuntimeError("Sorgu güvenlik için durduruldu")
+    calisma = ev / "Work"
+    calisma.mkdir(exist_ok=True)
+    sonuc = subprocess.run(
+        ["claude", "-p", "/usage", "--output-format", "json", "--no-session-persistence",
+         "--strict-mcp-config", "--tools", "", "--max-turns", "1"],
+        cwd=calisma, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    veri = json.loads(sonuc.stdout)
+    if veri.get("num_turns", 0) or veri.get("total_cost_usd", 0):
+        durdur.parent.mkdir(exist_ok=True)
+        durdur.touch()
+        raise RuntimeError("Sorgu kullanım harcadı, durduruldu")
+    if veri.get("is_error"):
+        raise RuntimeError("Claude Code hata verdi (giriş gerekebilir)")
+    sinirlar = [
+        {"ad": ad(m.group(1)), "yuzde": int(m.group(2)), "sifirlanma": zaman(m.group(3) or "")}
+        for m in re.finditer(r"(?m)^Current (.+?): (\d+)% used(?: · resets (.+))?$",
+                             veri.get("result", ""))
+    ]
+    if not sinirlar:
+        raise RuntimeError("Kullanım bilgisi okunamadı")
+    return {"sinirlar": sinirlar, "zaman": int(time.time()), "hata": ""}
+
+
+try:
+    cikti = sorgula()
+    onbellek.parent.mkdir(exist_ok=True)
+    gecici = onbellek.with_suffix(f".{os.getpid()}")
+    gecici.write_text(json.dumps(cikti, ensure_ascii=False))
+    gecici.replace(onbellek)
+except Exception as e:  # panelde son bilinen deger ve hata gosterilir
+    try:
+        cikti = json.loads(onbellek.read_text())
+    except (OSError, ValueError):
+        cikti = {"sinirlar": [], "zaman": 0}
+    cikti["hata"] = str(e) if isinstance(e, RuntimeError) else "Claude Code'a ulaşılamadı"
+
+print(json.dumps(cikti, ensure_ascii=False))

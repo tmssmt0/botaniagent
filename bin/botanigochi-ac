@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Uygulama aciksa one getirir, kapaliysa acar.
+
+Kullanim: botanigochi-ac <uygulama> [--arka-planda] [adres...]
+claude-tarayici her kapali acilista temiz baslar: eski sekmeler geri gelmez, girisler kalir.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ev = Path.home()
+profil = ev / ".local/share/botanigochi-brave"
+# uygulama: (pencere sinifi, tek pencere yeter mi: aciksa yeniden calistirma)
+UYGULAMALAR = {
+    "konsole": ("org.kde.konsole", True),
+    "dolphin": ("org.kde.dolphin", True),
+    "kate": ("org.kde.kate", True),
+    "kcalc": ("org.kde.kcalc", True),
+    "brave": ("brave-browser", True),
+    # Bunlar ikinci kez calistirilinca zaten acik olani gosterir
+    "spotify-launcher": ("spotify", False),
+    "code": ("code", False),
+    "discord": ("discord", False),
+    "vesktop": ("vesktop", False),
+    "systemsettings": ("systemsettings", False),
+    "spectacle": ("org.kde.spectacle", False),
+    "claude-tarayici": ("brave-browser", True),
+}
+
+
+def surecler(ad):
+    """Verilen programin ana surec numaralari. Brave icin iki profil ayri sayilir."""
+    program = {"claude-tarayici": "brave", "spotify-launcher": "spotify"}.get(ad, ad)
+    aranan = f"--user-data-dir={profil}".encode()
+    bulunan = []
+    for dosya in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            if dosya.parent.stat().st_uid != os.getuid():
+                continue
+            # Chromium tabanli tarayicilar argumanlari bosluklu tek metne cevirebiliyor
+            parcalar = dosya.read_bytes().replace(b"\0", b" ").split()
+        except OSError:
+            continue
+        if not parcalar or parcalar[0].rsplit(b"/", 1)[-1] != program.encode():
+            continue
+        if any(p.startswith(b"--type=") for p in parcalar):
+            continue
+        if program == "brave" and (aranan in parcalar) != (ad == "claude-tarayici"):
+            continue
+        bulunan.append(int(dosya.parent.name))
+    return bulunan
+
+
+def pencereye_git(ad, goster):
+    """Uygulamanin pencere sayisini dondurur; goster ise en sonuncuyu one getirir.
+
+    Sayi okunamazsa None doner.
+    """
+    sinif = UYGULAMALAR[ad][0]
+    kosul = f"w.resourceClass.toString().toLowerCase().indexOf({json.dumps(sinif)}) >= 0"
+    if ad in ("brave", "claude-tarayici"):
+        kosul += f" && {json.dumps(surecler(ad))}.indexOf(w.pid) >= 0"
+    iz = f"botanigochi-ac-{os.getpid()}-{time.time_ns()}"
+    betik = (f"const l = workspace.windowList().filter(w => w.normalWindow && {kosul});\n"
+             f"console.warn({json.dumps(iz)} + ' adet=' + l.length);\n"
+             f"if (l.length && {json.dumps(goster)}) {{ const w = l[l.length - 1]; w.minimized = false; "
+             "if (w.desktops.length) workspace.currentDesktop = w.desktops[0]; "
+             "workspace.activeWindow = w; }\n")
+    with tempfile.NamedTemporaryFile("w", suffix=".js", dir=os.environ.get("XDG_RUNTIME_DIR")) as f:
+        f.write(betik)
+        f.flush()
+        qd = ["qdbus6", "org.kde.KWin", "/Scripting"]
+        sessiz = {"stdout": subprocess.DEVNULL, "timeout": 10}
+        subprocess.run(qd + ["org.kde.kwin.Scripting.loadScript", f.name, iz], **sessiz)
+        subprocess.run(qd + ["org.kde.kwin.Scripting.start"], **sessiz)
+        adet = None
+        for _ in range(10):
+            time.sleep(0.2)
+            cikti = subprocess.run(["journalctl", "--user", "--since", "-15s", "-o", "cat", "--no-pager"],
+                                   capture_output=True, text=True, timeout=10).stdout
+            bulunan = re.search(re.escape(iz) + r" adet=(\d+)", cikti)
+            if bulunan:
+                adet = int(bulunan.group(1))
+                break
+        subprocess.run(qd + ["org.kde.kwin.Scripting.unloadScript", iz], **sessiz)
+    return adet
+
+
+def temiz_baslangic():
+    """Kapali profilde 'acilista yeni sekme' ayarlar ve geri yukleme sorusunu kapatir."""
+    dosya = profil / "Default" / "Preferences"
+    if not dosya.exists():
+        return
+    veri = json.loads(dosya.read_text())
+    veri.setdefault("session", {})["restore_on_startup"] = 5
+    veri.setdefault("profile", {}).update(exit_type="Normal", exited_cleanly=True)
+    gecici = dosya.with_name("Preferences.botanigochi")
+    gecici.write_text(json.dumps(veri, ensure_ascii=False, separators=(",", ":")))
+    gecici.chmod(0o600)
+    gecici.replace(dosya)
+
+
+def calistir(komut):
+    subprocess.run(["systemd-run", "--user", "--quiet", "--collect", *komut], check=True, timeout=30)
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in UYGULAMALAR:
+        sys.exit("Kullanim: botanigochi-ac <" + "|".join(UYGULAMALAR) + ">")
+    ad = sys.argv[1]
+    arka = "--arka-planda" in sys.argv[2:]
+    adresler = [a for a in sys.argv[2:] if a.startswith(("http://", "https://"))] \
+        if ad in ("brave", "claude-tarayici") else []
+    acik = bool(surecler(ad))
+
+    if ad == "claude-tarayici":
+        komut = ["brave", f"--user-data-dir={profil}", "--no-first-run", "--no-default-browser-check"]
+    else:
+        komut = [ad]
+
+    if not acik:
+        if ad == "claude-tarayici":
+            temiz_baslangic()
+        calistir(komut + adresler)
+        print(f"{ad} açıldı")
+        return
+
+    tek_pencere = UYGULAMALAR[ad][1]
+    if adresler or not tek_pencere:
+        calistir(komut + adresler)
+    adet = pencereye_git(ad, goster=not arka)
+    if adet == 0 and tek_pencere and not adresler:
+        # surec arka planda kalmis, penceresi yok
+        calistir(komut)
+        print(f"{ad} penceresi açıldı")
+        return
+    print(f"{ad} zaten açıktı")
+
+
+main()

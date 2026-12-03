@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Maskotun hafizasini (bahce, hatiralar, oduller), yapilacaklari ve hatirlatmalari ayri dosyalara yedekler.
+
+al   : Plasma ayar dosyasindaki 'mascot' kaydini son.json ve haftanin gunune ait dosyaya,
+       'todos' ve 'reminders' kayitlarini listeler.json ve liste-gun-N.json dosyalarina yazar.
+oku  : {"mascot", "todos", "reminders"} yazar; maskot en cok birlikte gecen dakikayi iceren
+       saglam yedektir (yedek yoksa hicbir sey).
+
+Daha az dakikali (sifirlanmis veya eski) bir kayit yedegin ustune yazilmaz. Hicbir dosya silinmez.
+"""
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "plasma-org.kde.plasma.desktop-appletsrc"
+KLASOR = Path.home() / ".config/botanigochi/yedek"
+LISTELER = ("todos", "reminders")
+
+
+def coz(deger):
+    """KConfig kacislarini cozer."""
+    ham, sonuc, i = deger.encode(), bytearray(), 0
+    kisa = {ord("n"): 10, ord("t"): 9, ord("r"): 13, ord("s"): 32, ord("\\"): 92}
+    while i < len(ham):
+        if ham[i] == 92 and i + 1 < len(ham):
+            if ham[i + 1] in kisa:
+                sonuc.append(kisa[ham[i + 1]])
+                i += 2
+                continue
+            if ham[i + 1] == ord("x") and re.fullmatch(rb"[0-9a-fA-F]{2}", ham[i + 2:i + 4]):
+                sonuc.append(int(ham[i + 2:i + 4], 16))
+                i += 4
+                continue
+        sonuc.append(ham[i])
+        i += 1
+    return sonuc.decode("utf-8", "replace")
+
+
+def kayit(metin):
+    """Saglam maskot kaydiysa (dakika, metin), degilse None."""
+    try:
+        veri = json.loads(metin)
+        dakika = veri["minutes"]
+        if isinstance(dakika, int) and dakika >= 0 and isinstance(veri.get("garden"), str):
+            return dakika, metin
+    except (ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def ayardaki():
+    """Kartin kaydi: ((dakika, metin), {liste adi: metin}) veya None."""
+    bolum, kartlar, ayarlar = "", set(), {}
+    for satir in AYAR.read_text(encoding="utf-8", errors="replace").splitlines():
+        if satir.startswith("["):
+            bolum = satir.strip()
+        elif satir == "plugin=org.botanigochi.widget":
+            kartlar.add(bolum)
+        elif bolum.endswith("[Configuration][General]") and "=" in satir:
+            ad, deger = satir.split("=", 1)
+            if ad == "mascot" or ad in LISTELER:
+                ayarlar.setdefault(bolum[:-len("[Configuration][General]")], {})[ad] = coz(deger)
+    bulunan = [(k, {ad: a.get(ad, "") for ad in LISTELER})
+               for b, a in ayarlar.items() if b in kartlar and (k := kayit(a.get("mascot", "")))]
+    return max(bulunan, key=lambda c: c[0][0], default=None)
+
+
+def listeleri_oku():
+    """En son yazilan saglam liste yedegi."""
+    dosyalar = [KLASOR / "listeler.json"] + sorted(KLASOR.glob("liste-gun-*.json"),
+                                                    key=lambda y: y.stat().st_mtime, reverse=True)
+    for yol in dosyalar:
+        try:
+            veri = json.loads(yol.read_text(encoding="utf-8"))
+            if all(isinstance(veri.get(ad), str) for ad in LISTELER):
+                return veri
+        except (OSError, ValueError, AttributeError):
+            pass
+    return {}
+
+
+def dosyadaki(yol):
+    try:
+        return kayit(yol.read_text(encoding="utf-8").strip())
+    except OSError:
+        return None
+
+
+def yaz(yol, metin):
+    gecici = yol.with_suffix(".yeni")
+    gecici.write_text(metin + "\n", encoding="utf-8")
+    os.replace(gecici, yol)
+
+
+def main():
+    komut = sys.argv[1] if len(sys.argv) > 1 else ""
+    if komut == "al":
+        bulunan = ayardaki()
+        if not bulunan:
+            return
+        yeni, listeler = bulunan
+        KLASOR.mkdir(parents=True, exist_ok=True)
+        son = dosyadaki(KLASOR / "son.json")
+        if son and son[0] > yeni[0]:
+            print("yedek daha yeni, ustune yazilmadi", file=sys.stderr)
+            return
+        yaz(KLASOR / "son.json", yeni[1])
+        gun = time.localtime().tm_wday + 1
+        yaz(KLASOR / f"gun-{gun}.json", yeni[1])
+        metin = json.dumps(listeler, ensure_ascii=False)
+        yaz(KLASOR / "listeler.json", metin)
+        yaz(KLASOR / f"liste-gun-{gun}.json", metin)
+    elif komut == "oku":
+        bulunan = [k for y in KLASOR.glob("*.json") if (k := dosyadaki(y))]
+        if bulunan:
+            print(json.dumps(dict(listeleri_oku(), mascot=max(bulunan)[1]), ensure_ascii=False))
+    else:
+        sys.exit("kullanim: botanigochi-yedek al|oku")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Sohbet kartina eklenecek dosyalarin yollarini yazar (her satirda bir yol).
+
+Kullanim: botanigochi-ek dosya            dosya secme penceresi acar
+          botanigochi-ek ekran [saniye]   secilen ekran bolgesini kaydeder
+          botanigochi-ek pano             panodaki dosyalari veya gorseli verir
+          botanigochi-ek tam              gecerli ekranin tamamini kaydeder (hizli soru penceresi)
+Yalnizca kullanici karttaki dugmeye, Ctrl+V'ye veya hizli soru kisayoluna basinca calisir.
+Pano duz metinse hicbir sey yazmaz; araci yoksa "EKSIK" yazar.
+"""
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ev = Path.home()
+klasor = ev / ".local/share/botanigochi/calisma" / "ekler"
+
+
+def ayar(*ek):
+    return subprocess.run([ek[0], "--file", "spectaclerc", "--group", "ImageSave",
+                           "--key", "lastImageSaveLocation", *ek[1:]],
+                          capture_output=True, text=True, timeout=10).stdout.strip()
+
+
+def ekran(bekleme, alan="--region"):
+    klasor.mkdir(parents=True, exist_ok=True)
+    hedef = klasor / f"ss-{time.strftime('%Y%m%d-%H%M%S')}.png"
+    onceki = ayar("kreadconfig6")
+    komut = ["spectacle", "--new-instance", alan, "--background", "--nonotify",
+             "--output", str(hedef)]
+    if bekleme:
+        komut += ["--delay", str(bekleme * 1000)]
+    try:
+        subprocess.run(komut, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    except subprocess.TimeoutExpired:
+        return
+    finally:
+        # Spectacle'in "son kayit yeri" ayari degismesin
+        if onceki:
+            ayar("kwriteconfig6", onceki)
+        else:
+            ayar("kwriteconfig6", "--delete")
+    if hedef.is_file() and hedef.stat().st_size:
+        print(hedef)
+
+
+def dosya():
+    sonuc = subprocess.run(["kdialog", "--title", "Claude'a eklenecek dosyalar",
+                            "--getopenfilename", str(ev), "--multiple", "--separate-output"],
+                           capture_output=True, text=True, timeout=600)
+    if sonuc.returncode == 0:
+        print(sonuc.stdout.strip())
+
+
+RESIM_TURLERI = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
+EN_BUYUK = 20 * 1024 * 1024
+
+
+def yapistir(tur):
+    return subprocess.run(["wl-paste", "--no-newline", "--type", tur],
+                          capture_output=True, timeout=10).stdout
+
+
+def pano():
+    if not shutil.which("wl-paste"):
+        print("EKSIK")
+        return
+    turler = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True,
+                            timeout=10).stdout.split()
+    # Dosya yoneticisinden kopyalanan dosyalar: asil yollari eklenir
+    if "text/uri-list" in turler:
+        adresler = [urlsplit(s.strip()) for s in yapistir("text/uri-list").decode(errors="replace").splitlines()]
+        yollar = [unquote(a.path) for a in adresler if a.scheme == "file" and a.netloc in ("", "localhost")]
+        yollar = [y for y in yollar if Path(y).exists()]
+        if yollar:
+            print("\n".join(yollar))
+            return
+    # Kopyalanan gorsel. Yaninda duz metin varsa (tablo hucresi gibi) metin sayilir
+    tur = next((t for t in RESIM_TURLERI if t in turler), None)
+    if tur and not any(t.startswith("text/plain") for t in turler):
+        veri = yapistir(tur)
+        if 0 < len(veri) <= EN_BUYUK:
+            klasor.mkdir(parents=True, exist_ok=True)
+            hedef = klasor / f"pano-{time.strftime('%Y%m%d-%H%M%S')}.{RESIM_TURLERI[tur]}"
+            hedef.write_bytes(veri)
+            print(hedef)
+
+
+if sys.argv[1:2] == ["pano"]:
+    pano()
+elif sys.argv[1:2] == ["dosya"]:
+    dosya()
+elif sys.argv[1:2] == ["tam"]:
+    ekran(0, "--current")
+elif sys.argv[1:2] == ["ekran"]:
+    ekran(min(int(sys.argv[2]), 30) if len(sys.argv) > 2 else 0)
+else:
+    sys.exit("Kullanim: botanigochi-ek dosya | ekran [saniye] | tam | pano")
