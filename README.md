@@ -7,6 +7,9 @@
 **A tiny pixel creature lives on your desktop. It waters a flower while you work, sulks when you ignore it,
 and quietly hands your questions to [Claude Code](https://claude.com/claude-code).**
 
+Think of it as a Tamagotchi that grew up and got a job: you still care for it and watch it live its little life,
+but now it also helps you get things done.
+
 It naps, drinks coffee, reads books and dances to whatever you're playing. It wears a witch hat in October and a
 beanie in January. It has opinions about Mondays. And it does real work too: it chats through Claude Code, keeps
 your to-dos and reminders, and runs focus rounds with you, for KDE Plasma 6.
@@ -42,11 +45,33 @@ during a focus round or after dark turn out differently, and a few are rare.
 Breath Rose: moments that are brief but real. Midnight Letter: words not yet sent.
 Comet Grass: a moment that will hardly come again. Forty-Year Friend: a friendship that lasts.*
 
+### It loves music
+
+Play something, anything, from any app, and the mascot starts to dance. It notices the song, hums along and
+comments on it. A flower that grows while a track is playing is not the same flower that grows in silence.
+And it has one that belongs to the silence itself:
+
+> *Rest Flower blooms between two notes. Silence has a sound too.*  
+> *A song is beautiful partly because of where it pauses. So are we.*  
+> *It doesn't count our quiet minutes as lost. It turns them into petals.*  
+> *It isn't afraid of silence. It knows who's beside it.*  
+
 ## Dress-up
 
 New outfits unlock as the garden grows, and the seasons change what it wears on its own.
 
 ![Spring, summer, autumn, Halloween, winter and New Year outfits, plus rewards like a bow tie, glasses, hat, crown, sunglasses and halo](docs/outfits.png)
+
+## Made for the love of it
+
+Botaniagent is a hobby, built slowly and entirely out of affection. Nobody asked for a pixel creature that
+writes tiny poems about silence, and that's exactly why it exists. Every flower has a meaning, every line was
+picked with care, and the whole thing is stuffed with small secrets: a hidden key combo, special days it
+remembers, a long-awaited chime when you find something you weren't meant to find easily, outfits that only
+appear in their season, and a few rare flowers that may never bloom for you. Nothing tells you where they are.
+Part of the fun is stumbling into them.
+
+It's a quiet little companion for people who like their tools to have a soul.
 
 ## And it actually helps
 

@@ -7,6 +7,9 @@
 **Masaüstünde küçük bir piksel yaratık yaşar. Sen çalışırken çiçeğini sular, onu görmezden gelirsen küser
 ve sorularını sessizce [Claude Code](https://claude.com/claude-code)'a iletir.**
 
+Büyümüş ve iş bulmuş bir Tamagotchi gibi düşün: hâlâ ona bakarsın, minik hayatını izlersin; ama artık işlerini
+halletmene de yardım eder.
+
 Kestirir, kahve içer, kitap okur, çaldığın şarkıya dans eder. Ekimde cadı şapkası, ocakta bere takar. Pazartesiler
 hakkında fikirleri vardır. Üstelik gerçek iş de yapar: Claude Code üzerinden sohbet eder, yapılacaklarını ve
 hatırlatmalarını tutar, seninle odak turları çalışır. KDE Plasma 6 için.
@@ -41,11 +44,31 @@ ya da gece geç saatte büyüyen çiçekler farklı çıkar, bazıları nadirdir
 Geceyarısı Mektubu: henüz gönderilmemiş sözler. Kuyruklu Yıldız Otu: bir daha zor yaşanacak an.
 Kırk Hatırlı: uzun süren dostluk.* (Görsel arayüzün İngilizce hâli.)
 
+### Müziği çok sever
+
+Herhangi bir uygulamada bir şey çal, maskot dans etmeye başlar. Şarkıyı fark eder, eşlik eder, yorum yapar.
+Bir parça çalarken büyüyen çiçek, sessizlikte büyüyenle aynı olmaz. Sessizliğin kendisine ait bir çiçeği de var:
+
+> *Es Çiçeği iki nota arasında açar. Susmanın da bir sesi var.*  
+> *Şarkıyı güzel yapan biraz da durduğu yerler. Bizi de öyle.*  
+> *Konuşmadığımız dakikaları kaybolmuş saymıyor, yaprak yapıyor.*  
+> *Sessizlikten korkmaz. Yanında kimin olduğunu biliyor.*  
+
 ## Kıyafetler
 
 Bahçe büyüdükçe yeni kıyafetler açılır; mevsimler de ne giydiğini kendiliğinden değiştirir.
 
 ![Bahar, yaz, sonbahar, Cadılar Bayramı, kış ve yılbaşı kıyafetleri; ayrıca papyon, gözlük, şapka, taç, güneş gözlüğü ve hale gibi ödüller](docs/outfits.png)
+
+## Sevgiyle, hobi olarak
+
+Botaniagent bir hobi; yavaş yavaş, tamamen sevgiyle yapıldı. Kimse sessizlik hakkında minik şiirler yazan bir
+piksel yaratık istemedi; işte tam da bu yüzden var. Her çiçeğin bir anlamı var, her söz özenle seçildi ve her yer
+küçük sırlarla dolu: gizli bir tuş kombosu, hatırladığı özel günler, kolay kolay bulunmamış bir şeyi bulunca
+çalan uzun bir ses, yalnızca mevsiminde çıkan kıyafetler, belki hiç açmayacak birkaç nadir çiçek.
+Hiçbiri nerede olduğunu söylemez. Eğlencenin yarısı onlara kendiliğinden rastlamak.
+
+Aletlerinin bir ruhu olsun isteyenler için sessiz, küçük bir yoldaş.
 
 ## Üstelik gerçekten işe yarar
 
