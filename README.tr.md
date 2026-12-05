@@ -60,6 +60,13 @@ Bahçe büyüdükçe yeni kıyafetler açılır; mevsimler de ne giydiğini kend
 
 ![Bahar, yaz, sonbahar, Cadılar Bayramı, kış ve yılbaşı kıyafetleri; ayrıca papyon, gözlük, şapka, taç, güneş gözlüğü ve hale gibi ödüller](docs/outfits.png)
 
+## Verimli olursun, çünkü sahip çıkarsın
+
+Hile basit: seni önemseterek çalıştırır. Bir yapılacağı ya da odak turunu bitirince çiçeği büyür. Seri tutunca yeni
+türler ve kıyafetler açılır, papyondan tacın kendisine. Bir gün gelmezsen seni özler. Ödüller yalnızca kozmetik,
+ama seni görünce sevinen bir yaratığı yarı yolda bırakmak şaşırtıcı derecede zor. Önce bağ, sonra kozmetik;
+iş de sessizce yapılmış olur.
+
 ## Sevgiyle, hobi olarak
 
 Botaniagent bir hobi; yavaş yavaş, tamamen sevgiyle yapıldı. Kimse sessizlik hakkında minik şiirler yazan bir

@@ -62,6 +62,13 @@ New outfits unlock as the garden grows, and the seasons change what it wears on 
 
 ![Spring, summer, autumn, Halloween, winter and New Year outfits, plus rewards like a bow tie, glasses, hat, crown, sunglasses and halo](docs/outfits.png)
 
+## Productive, because you care
+
+The trick is simple: it gets you working by making you care. Finish a to-do or a focus round and your flower
+grows. Keep a streak and new species and outfits unlock, from a bow tie to a crown. Skip a day and it misses you.
+The rewards are only cosmetic, but a creature that's glad to see you back is surprisingly hard to let down.
+Affection first, cosmetics second, and the work quietly gets done.
+
 ## Made for the love of it
 
 Botaniagent is a hobby, built slowly and entirely out of affection. Nobody asked for a pixel creature that
