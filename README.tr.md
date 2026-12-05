@@ -61,6 +61,11 @@ Her araç çağrısı `botaniagent-onay` kapısından geçer; bankacılık/ödem
 Bu koruma tam değildir: ne onayladığına dikkat et, kodu okuyup riskleri kendin değerlendir.
 Sorumluluk kullanıcıdadır (bkz. LICENSE).
 
+## Bu proje hakkında
+Kodun büyük kısmı yapay zekâ yardımıyla (Claude Code) yazıldı; yönlendirmesi, gözden geçirilmesi ve testi yazarına aittir.
+Her hobi yazılımı gibi ele al: ne yaptığını okumadan güvenme, özellikle bilgisayarında araç çalıştırabilen sohbete.
+Güvenlik sorunlarını özel olarak bildir (bkz. [SECURITY.md](SECURITY.md)).
+
 ## Katkı ve testler
 Bkz. [CONTRIBUTING.md](CONTRIBUTING.md). Kod adları ve yorumlar çoğunlukla Türkçedir (proje kişisel bir widget olarak
 başladı); kullanıcının gördüğü her şey çevrilidir.

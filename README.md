@@ -62,6 +62,11 @@ your permission in a confirmation window.
 This protection is not perfect. Read what you approve, review the code, and judge the risks yourself.
 You use it at your own risk (see LICENSE).
 
+## About this project
+Most of the code was written with AI assistance (Claude Code) and directed, reviewed and tested by its author.
+Treat it like any hobby software: read what it does before you trust it, especially the chat, which can run tools on your
+computer. Please report security problems privately (see [SECURITY.md](SECURITY.md)).
+
 ## Contributing and tests
 See [CONTRIBUTING.md](CONTRIBUTING.md). Code identifiers and comments are mostly Turkish (the project started as a
 personal widget); everything the user sees is translated.

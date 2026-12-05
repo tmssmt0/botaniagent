@@ -44,3 +44,7 @@ Right now two languages are wired in by hand (`tr`, `en`). A third one takes the
 - One topic per pull request; describe what you changed and how you tested it.
 - Don't loosen the approval rules of the chat (`bin/botaniagent-onay`) in a pull request that does something else.
 - Don't add personal data, tokens or screenshots with private content.
+
+## AI-assisted contributions
+They are welcome. Say so in the pull request (the template asks), and make sure you have read and tested what the tool wrote.
+The project itself was written largely with AI assistance (Claude Code) and directed and reviewed by its author.
