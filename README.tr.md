@@ -2,6 +2,8 @@
 
 [English](README.md) · Türkçe
 
+![Botaniagent'in maskotu ve çiçek bahçesi](docs/hero.png)
+
 KDE Plasma 6 için, [Claude Code](https://claude.com/claude-code) ile çalışan sevimli bir masaüstü yoldaşı.
 Masaüstünde küçük bir piksel maskot olarak durur; Claude Code üzerinden sohbet eder, yapılacaklarını ve
 hatırlatmalarını tutar, seninle pomodoro odak turları çalışır ve sen çalışırken kurgusal çiçeklerden küçük bir
@@ -18,6 +20,8 @@ Arayüz ve maskotun sözleri **Türkçe ve İngilizce** gelir (Ayar → Dil).
 - **Odak sayacı** (pomodoro): haftalık grafik, seri ve başarımlar.
 - Çalışırken büyüyen **çiçek bahçesi**; ruh halleri, mevsim kıyafetleri, müzikle dans ve bir sürü sözü olan **maskot**.
 - Yedekleme / geri yükleme, sohbeti dışa aktarma, bahçe kartı (PNG), güncelleme bildirimi ve yerleşik tanı raporu.
+
+![Odak sayacı, yapılacaklar, hatırlatmalar ve maskot sekmesi (arayüz İngilizce)](docs/tabs.png)
 
 ## Gereksinimler
 - KDE Plasma 6 (Wayland/X11), `kpackagetool6`

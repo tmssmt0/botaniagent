@@ -2,6 +2,8 @@
 
 [English](README.md) · [Türkçe](README.tr.md)
 
+![Botaniagent's mascot with a flower garden](docs/hero.png)
+
 A cute desktop companion for [Claude Code](https://claude.com/claude-code) on KDE Plasma 6. It sits on your desktop
 as a small pixel mascot, chats through Claude Code, keeps your to-dos and reminders, runs pomodoro-style focus
 rounds with you, and grows a little garden of (fictional) flowers while you work.
@@ -18,6 +20,8 @@ The interface and the mascot's lines come in **English and Turkish** (Settings �
 - **Focus timer** (pomodoro) with a weekly chart, streaks and achievements.
 - **Flower garden** that grows while you work, a **mascot** with moods, seasonal outfits, music dancing and many lines.
 - Backup / restore, chat export, garden card (PNG), update notice, and a built-in diagnostics report.
+
+![Focus timer, to-dos, reminders and the mascot tab](docs/tabs.png)
 
 ## Requirements
 - KDE Plasma 6 (Wayland or X11) and `kpackagetool6`
