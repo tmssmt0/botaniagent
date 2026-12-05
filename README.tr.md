@@ -2,26 +2,63 @@
 
 [English](README.md) · Türkçe
 
-![Botaniagent'in maskotu ve çiçek bahçesi](docs/hero.png)
+![Maskot çiçeğini suluyor, kahve içiyor, dans ediyor, kitap okuyor ve uykudan uyanıyor](docs/hero.gif)
 
-KDE Plasma 6 için, [Claude Code](https://claude.com/claude-code) ile çalışan sevimli bir masaüstü yoldaşı.
-Masaüstünde küçük bir piksel maskot olarak durur; Claude Code üzerinden sohbet eder, yapılacaklarını ve
-hatırlatmalarını tutar, seninle pomodoro odak turları çalışır ve sen çalışırken kurgusal çiçeklerden küçük bir
-bahçe yetiştirir. Her çiçek 38 kurgusal türden biri olur; albümdeki ansiklopedi hepsini ve anlamlarını gösterir.
-Arayüz ve maskotun sözleri **Türkçe ve İngilizce** gelir (Ayar → Dil).
+**Masaüstünde küçük bir piksel yaratık yaşar. Sen çalışırken çiçeğini sular, onu görmezden gelirsen küser
+ve sorularını sessizce [Claude Code](https://claude.com/claude-code)'a iletir.**
+
+Kestirir, kahve içer, kitap okur, çaldığın şarkıya dans eder. Ekimde cadı şapkası, ocakta bere takar. Pazartesiler
+hakkında fikirleri vardır. Üstelik gerçek iş de yapar: Claude Code üzerinden sohbet eder, yapılacaklarını ve
+hatırlatmalarını tutar, seninle odak turları çalışır. KDE Plasma 6 için.
 
 > **Resmî değildir.** Bu, kişisel bir hobi projesidir; Anthropic ile bağlantısı veya onayı yoktur.
 > "Claude", Anthropic'in ticari markasıdır.
 
-## Neler yapar
-- Masaüstünden Claude Code ile **sohbet**; hatırlatma veya yapılacak eklemesini isteyebilirsin.
-- **Yapılacaklar** ve **hatırlatmalar** (düz yazıyla: `yarın 19:00 anneyi ara`, `her pazartesi 09:00 toplantı`,
-  `her ayın 15'i 10:00 kira`), masaüstü bildirimleriyle.
-- **Odak sayacı** (pomodoro): haftalık grafik, seri ve başarımlar.
-- Çalışırken büyüyen **çiçek bahçesi**; ruh halleri, mevsim kıyafetleri, müzikle dans ve bir sürü sözü olan **maskot**.
-- Yedekleme / geri yükleme, sohbeti dışa aktarma, bahçe kartı (PNG), güncelleme bildirimi ve yerleşik tanı raporu.
+## Onunla bir gün
 
-![Odak sayacı, yapılacaklar, hatırlatmalar ve maskot sekmesi (arayüz İngilizce)](docs/tabs.png)
+| | |
+|---|---|
+| Sabah | *"Önce kahve, sonra dünya."* |
+| Dürtünce | *"Bacaklarımı sayma, utanıyorum."* |
+| Odak turu | *"Telefonu bırak, görüyorum… sayılır."* |
+| Mola | *"Hak ettin bu molayı."* |
+| Sevince | *"Beni mi seviyorsun, ekranı mı siliyorsun?"* |
+| Pazartesi | *"Pazartesiyi beraber atlatırız."* |
+| Gece geç saat | *"Bu saatte alınan kararlar sayılmaz."* |
+| Kestirmeden uyanınca | *"Uyumuyordum, gözlerimi dinlendiriyordum."* |
+
+Bunun gibi yüzlerce söz var (Türkçe ve İngilizce). Saate, haftanın gününe, dinlediğin müziğe ve ne kadar süredir
+yokluğuna göre tepki verir. (Sohbette gizli bir tuş kombosu da var. Ara sıra ona laf atar.)
+
+## Sen çalışırken büyüyen bir bahçe
+
+Yetiştirdiğin her çiçek, her biri bir anlam taşıyan **38 kurgusal türden** biri olur. Müzik çalarken, odak turunda
+ya da gece geç saatte büyüyen çiçekler farklı çıkar, bazıları nadirdir.
+
+![Çiçek albümü](docs/album.png)
+
+*Mahcup Fener: söylenemeyen sevgi. Eşik Otu: kapıda bekleyenin sadakati. Buğu Gülü: kısa ama gerçek anlar.
+Geceyarısı Mektubu: henüz gönderilmemiş sözler. Kuyruklu Yıldız Otu: bir daha zor yaşanacak an.
+Kırk Hatırlı: uzun süren dostluk.* (Görsel arayüzün İngilizce hâli.)
+
+## Kıyafetler
+
+Bahçe büyüdükçe yeni kıyafetler açılır; mevsimler de ne giydiğini kendiliğinden değiştirir.
+
+![Bahar, yaz, sonbahar, Cadılar Bayramı, kış ve yılbaşı kıyafetleri; ayrıca papyon, gözlük, şapka, taç, güneş gözlüğü ve hale gibi ödüller](docs/outfits.png)
+
+## Üstelik gerçekten işe yarar
+
+<p align="center"><img src="docs/chat.png" width="420" alt="Sohbet sekmesi: masaüstünde Claude Code, maskot ilk mesajını bekliyor"></p>
+
+![Odak sayacı, yapılacaklar, hatırlatmalar ve maskot sekmesi](docs/tabs.png)
+
+- Masaüstünden Claude Code ile **sohbet**. Hatırlatma ya da yapılacak eklemesini isteyebilirsin.
+- Maskotun seni nazikçe dürttüğü **yapılacaklar** ve düz yazıyla yazdığın **hatırlatmalar**:
+  `yarın 19:00 anneyi ara`, `her pazartesi 09:00 toplantı`, `her ayın 15'i 10:00 kira`.
+- **Odak sayacı** (pomodoro): haftalık grafik, seri ve başarımlar, molalarda küçük öneriler.
+- Yedekleme ve geri yükleme, sohbeti dışa aktarma, paylaşılabilir bahçe kartı (PNG), güncelleme bildirimi ve
+  yerleşik tanı raporu.
 
 ## Gereksinimler
 - KDE Plasma 6 (Wayland/X11), `kpackagetool6`
@@ -39,7 +76,7 @@ git clone https://github.com/tmssmt0/botaniagent.git botaniagent
 cd botaniagent
 ./install.sh
 ```
-Sonra masaüstüne sağ tık → *Widget ekle* → **Botaniagent**. İlk açılışta seni karşılar; dil, maskotun adı ve
+Sonra masaüstüne sağ tık → *Widget ekle* → **Botaniagent**. İlk açılışta kendini tanıtır; dil, maskotun adı ve
 sana nasıl hitap edeceği buradan seçilir. Güncellemek için `./install.sh`'ı tekrar çalıştır;
 kaldırmak için `./uninstall.sh`.
 
