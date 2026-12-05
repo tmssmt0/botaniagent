@@ -28,7 +28,7 @@ Rectangle {
             const dates = new Date(2027, 0, 20, 14, 0).getTime();
             for (let i = 0; i < 3; i++) { const m = r.itemAt(i).scene, d = r.itemAt(i).modelData; m.today = dates; m.begin("ziyaret"); m.visitor = d[0]; m.step = d[1]; m.frame = 3; }
             wait(150); for (let i = 0; i < 3; i++) r.itemAt(i).scene.today = dates;
-            wait(250); grabImage(base).save("/tmp/botanigochi-birim/onizleme.png");
+            wait(250); grabImage(base).save("/tmp/botaniagent-birim/onizleme.png");
         }
     }
 }

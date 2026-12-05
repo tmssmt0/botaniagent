@@ -266,6 +266,13 @@ var liste = [
         "Yapraklarını kulağına tutsan uğultu duyarsın, yemin edemem ama.",
         "Masa başında kurulan hayal de yolculuktur.",
         "Maviliği ödünç değil; birlikte daldığımız düşlerden."
+    ] },
+    { id: "vivid", ad: "Vivid", aile: "nadir", anlam: "her duyguyu zirvede yaşamak", sozler: [
+        "Vivid, Kepler'in çiçeği. Duyguyu ilk kez tadan biri gibi: her şeyi sonuna kadar yaşar.",
+        "Vivid hiçbir duyguyu yarım bırakmaz. Bu yüzden bu kadar parlak, bu yüzden bu kadar yorgun.",
+        "Kepler gezegeninden gelenler duyguyu bilmiyordu. Vivid onu fazlasıyla öğrendi.",
+        "Aşkın her türüne düşkün. Durmayı bilmiyor; ben de ona hak veriyorum biraz.",
+        "Farkındalık ile teslimiyet arasındaki ince çizgide açan çiçek. Hipnoz'u dinleyince anlarsın."
     ] }
 ];
 

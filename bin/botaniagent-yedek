@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "plasma-org.kde.plasma.desktop-appletsrc"
-KLASOR = Path.home() / ".config/botanigochi/yedek"
+KLASOR = Path.home() / ".config/botaniagent/yedek"
 LISTELER = ("todos", "reminders")
 
 
@@ -57,7 +57,7 @@ def ayardaki():
     for satir in AYAR.read_text(encoding="utf-8", errors="replace").splitlines():
         if satir.startswith("["):
             bolum = satir.strip()
-        elif satir == "plugin=org.botanigochi.widget":
+        elif satir == "plugin=org.botaniagent.widget":
             kartlar.add(bolum)
         elif bolum.endswith("[Configuration][General]") and "=" in satir:
             ad, deger = satir.split("=", 1)
@@ -118,7 +118,7 @@ def main():
         if bulunan:
             print(json.dumps(dict(listeleri_oku(), mascot=max(bulunan)[1]), ensure_ascii=False))
     else:
-        sys.exit("kullanim: botanigochi-yedek al|oku")
+        sys.exit("kullanim: botaniagent-yedek al|oku")
 
 
 if __name__ == "__main__":

@@ -15,11 +15,11 @@ Item {
 
     // Sinirlar MascotLife.kindOf ve listCleared ile ayni
     readonly property var families: [
-        { id: "sade", name: "Sade", hint: "Müzik, odak ve gece payı sınırın altında kalınca açar." },
-        { id: "nota", name: "Nota", hint: "Büyürken sürenin en az %40'ında müzik çalsın." },
-        { id: "odak", name: "Odak", hint: "Büyürken sürenin en az %15'i odak turunda geçsin." },
-        { id: "gece", name: "Gece", hint: "Büyümenin en az %40'ı 22:00–06:00 arasında olsun." },
-        { id: "nadir", name: "Nadir", hint: "İki iş bitirip listeyi boşaltınca nadir tohum çıkabilir." }
+        { id: "sade", name: Dil.t("Sade"), hint: Dil.t("Müzik, odak ve gece payı sınırın altında kalınca açar.") },
+        { id: "nota", name: Dil.t("Nota"), hint: Dil.t("Büyürken sürenin en az %40'ında müzik çalsın.") },
+        { id: "odak", name: Dil.t("Odak"), hint: Dil.t("Büyürken sürenin en az %15'i odak turunda geçsin.") },
+        { id: "gece", name: Dil.t("Gece"), hint: Dil.t("Büyümenin en az %40'ı 22:00–06:00 arasında olsun.") },
+        { id: "nadir", name: Dil.t("Nadir"), hint: Dil.t("İki iş bitirip listeyi boşaltınca nadir tohum çıkabilir.") }
     ]
     // Tur kimligi: bahcede o turden olan cicek siralari
     readonly property var found: {
@@ -42,8 +42,8 @@ Item {
     }
     function firstSeen(indices) {
         const m = indices.length ? life.memories[indices[0]] : null;
-        return m ? "İlk açışı: " + life.dayText(m.t, album.now) + " " + Qt.formatTime(new Date(m.t), "HH:mm")
-                 : "İlk açışının tarihi yazılmamış.";
+        return m ? Dil.t("İlk açışı: ") + life.dayText(m.t, album.now) + " " + Qt.formatTime(new Date(m.t), "HH:mm")
+                 : Dil.t("İlk açışının tarihi yazılmamış.");
     }
 
     // Gosterilen cicek sirasi (garden), yeniden eskiye
@@ -52,10 +52,10 @@ Item {
     function about(index) {
         const m = life.memories[index];
         if (!m)
-            return "hatırası yok";
+            return Dil.t("hatırası yok");
         const parts = [life.dayText(m.t, album.now) + " " + Qt.formatTime(new Date(m.t), "HH:mm")];
         if (m.p > 0)
-            parts.push(m.p + " odak turu");
+            parts.push(Dil.f("{n} odak turu", { n: m.p }));
         if (m.s)
             parts.push("♪ " + m.s);
         return parts.join(" · ");
@@ -63,19 +63,19 @@ Item {
     // Basligi: dolmus agac veya henuz buyuyen sira
     function heading(index) {
         const tree = Math.floor(index / life.bedSize);
-        return tree < life.trees ? (tree + 1) + ". ağaç" : "Bahçede (" + life.bed.length + "/" + life.bedSize + ")";
+        return tree < life.trees ? Dil.f("{n}. ağaç", { n: tree + 1 }) : Dil.f("Bahçede ({a}/{b})", { a: life.bed.length, b: life.bedSize });
     }
 
     component Label: Text {
         textFormat: Text.PlainText
-        color: "#e8dfc4"
+        color: Tema.cream
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 12
     }
 
     OButton {
         id: back
-        label: "‹ Geri"
+        label: Dil.t("‹ Geri")
         onClicked: album.closed()
     }
     Row {
@@ -83,12 +83,12 @@ Item {
         anchors.leftMargin: 6
         spacing: 4
         OButton {
-            label: "Ansiklopedi"
+            label: Dil.t("Ansiklopedi")
             primary: album.page === 0
             onClicked: album.page = 0
         }
         OButton {
-            label: "Anılar"
+            label: Dil.t("Anılar")
             primary: album.page === 1
             onClicked: album.page = 1
         }
@@ -97,15 +97,15 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: back.verticalCenter
-        color: "#d3ae78"
-        text: album.page === 0 ? album.foundCount + "/" + Turler.liste.length + " tür"
-            : album.life.flowers + " çiçek"
+        color: Tema.bronze
+        text: album.page === 0 ? Dil.f("{a}/{b} tür", { a: album.foundCount, b: Turler.liste.length })
+            : Dil.f("{n} çiçek", { n: album.life.flowers })
     }
     Label {
         anchors.centerIn: parent
         visible: album.page === 1 && album.life.flowers === 0
-        color: "#a69e89"
-        text: "Henüz çiçek yok."
+        color: Tema.muted
+        text: Dil.t("Henüz çiçek yok.")
     }
     ListView {
         id: encyclopedia
@@ -115,7 +115,7 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: album.visible ? album.entries : []
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+        Controls.ScrollBar.vertical: OScroll {}
 
         delegate: Column {
             id: entry
@@ -123,7 +123,7 @@ Item {
             readonly property var type: modelData.type || null
             readonly property bool known: !!type && modelData.at.length > 0
             readonly property bool expanded: known && album.openId === type.id
-            width: ListView.view.width - 12
+            width: ListView.view.width - 16
 
             Column {
                 width: parent.width
@@ -133,14 +133,14 @@ Item {
                 Label {
                     color: "#8fa35c"
                     font.pixelSize: 13
-                    text: entry.type ? "" : entry.modelData.family.name + " çiçekleri · "
+                    text: entry.type ? "" : entry.modelData.family.name + Dil.t(" çiçekleri · ")
                         + entry.modelData.got + "/" + entry.modelData.total
                 }
                 Label {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     font.pixelSize: 11
-                    color: "#a69e89"
+                    color: Tema.muted
                     text: entry.type ? "" : entry.modelData.family.hint
                 }
             }
@@ -178,16 +178,16 @@ Item {
                     Label {
                         width: parent.width
                         elide: Text.ElideRight
-                        color: entry.known ? "#e8dfc4" : "#766e5b"
-                        text: !entry.type ? "" : !entry.known ? "???" : entry.type.ad
+                        color: entry.known ? Tema.cream : "#766e5b"
+                        text: !entry.type ? "" : !entry.known ? "???" : Dil.turOf(entry.type).ad
                             + (entry.modelData.at.length > 1 ? "  ×" + entry.modelData.at.length : "")
                     }
                     Label {
                         width: parent.width
                         wrapMode: Text.WordWrap
                         font.pixelSize: 11
-                        color: entry.known ? "#d3ae78" : "#766e5b"
-                        text: !entry.type ? "" : entry.known ? "Anlamı: " + entry.type.anlam : "henüz açmadı"
+                        color: entry.known ? Tema.bronze : "#766e5b"
+                        text: !entry.type ? "" : entry.known ? Dil.t("Anlamı: ") + Dil.turOf(entry.type).anlam : Dil.t("henüz açmadı")
                     }
                 }
                 MouseArea {
@@ -207,12 +207,11 @@ Item {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     font.pixelSize: 11
-                    color: "#a69e89"
-                    text: entry.expanded ? album.firstSeen(entry.modelData.at) + "\nBahçede: "
-                        + entry.modelData.at.map(i => (i + 1) + ".").join(" ") + " çiçek" : ""
+                    color: Tema.muted
+                    text: entry.expanded ? album.firstSeen(entry.modelData.at) + Dil.f("\nBahçede: {liste} çiçek", { liste: entry.modelData.at.map(i => Dil.dil === "en" ? "#" + (i + 1) : (i + 1) + ".").join(Dil.dil === "en" ? ", " : " ") }) : ""
                 }
                 Repeater {
-                    model: entry.expanded ? entry.type.sozler : []
+                    model: entry.expanded ? Dil.turOf(entry.type).sozler : []
                     Label {
                         required property string modelData
                         width: parent.width
@@ -231,7 +230,7 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: album.visible ? album.order : []
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+        Controls.ScrollBar.vertical: OScroll {}
 
         delegate: Column {
             id: row
@@ -239,7 +238,7 @@ Item {
             readonly property var memory: album.life.memories[modelData] || null
             readonly property bool first: modelData === album.life.flowers - 1
                 || modelData % album.life.bedSize === album.life.bedSize - 1
-            width: ListView.view.width - 12
+            width: ListView.view.width - 16
 
             Label {
                 visible: row.first
@@ -279,7 +278,7 @@ Item {
                         visible: text !== ""
                         elide: Text.ElideRight
                         font.pixelSize: 11
-                        color: "#a69e89"
+                        color: Tema.muted
                         text: album.about(row.modelData)
                     }
                 }

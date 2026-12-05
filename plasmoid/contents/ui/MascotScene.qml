@@ -14,6 +14,7 @@ Item {
     property bool thinking: false
     property bool unread: false
     property bool music: false
+    property string artist: ""
     // Pencere ortunce veya kart acikken animasyon tamamen durur
     property bool paused: false
     // Yalnizca deneme icin durum zorlama
@@ -28,14 +29,20 @@ Item {
     property bool celebrating: false
     property var task: null            // fare ustunde anilacak bekleyen is
     // Baslik takisi veya bere varken isaretler daha yukari cizilir
-    readonly property bool tall: festive || life.headItem !== ""
+    readonly property bool tall: occasion !== "" || seasonHat !== "" || life.headItem !== ""
     property int batteryLevel: -1     // yalnizca pil azken yuzde, yoksa -1
     property string nextReminder: ""
     property double today: Date.now()
-    readonly property bool festive: life.festiveAllowed && life.festiveDay(today)
+    readonly property string occasion: life.occasion(today)   // "yilbasi" | "cadi" | ""
+    // Mevsim sapkasi yalnizca basina baska bir sey takili degilse gorunur
+    readonly property string seasonHat: occasion === "" && life.headItem === "" ? life.periodic(today) : ""
+    readonly property bool festive: occasion === "yilbasi"
+    readonly property bool halloween: occasion === "cadi"
     // Bahce dahil, cizimin kapladigi yukseklik
     readonly property int contentHeight: rows * pixel + gardenRows * rowHeight
     signal clicked()
+    signal spoke()
+    onSpeechChanged: if (speech !== "") spoke()
 
     property int frame: 0
     property double lastTouch: Date.now()
@@ -154,7 +161,7 @@ Item {
                 begin("bekle");
             // Uyari varken balon yerine uyari karti konusur; haberler bekler
             greeting = alarm || question >= 0 ? ""
-                : life.greet({ unread: unread, thinking: thinking, music: music, asleep: asleep,
+                : life.greet({ unread: unread, thinking: thinking, music: music, artist: artist, asleep: asleep,
                                focus: focusMode, clock: remainingText, battery: batteryLevel,
                                next: nextReminder, task: task, visitor: visitor, harvesting: harvesting }, Date.now());
         }
@@ -177,7 +184,19 @@ Item {
     onOverGardenChanged: describeGarden()
     onFlowerIndexChanged: describeGarden()
     onTreeIndexChanged: describeGarden()
-    onFocusModeChanged: begin("bekle")
+    onFocusModeChanged: {
+        begin("bekle");
+        if (focusMode === "mola" && Tema.molaOneri)
+            tipTimer.restart();
+        else
+            tipTimer.stop();
+    }
+    // Mola baslayinca kisa bir sure sonra tek bir oneri soyler
+    Timer {
+        id: tipTimer
+        interval: 2500
+        onTriggered: scene.say(scene.life.pick(Dil.sozler.molaOneri))
+    }
     onAlarmChanged: canvas.requestPaint()
     onQuestionChanged: canvas.requestPaint()
     onCelebratingChanged: canvas.requestPaint()
@@ -220,8 +239,8 @@ Item {
     // F: saksidaki cicegin rengi; son ikisi nadir (altin, turkuaz)
     readonly property var blooms: Cicek.renkler
     readonly property var colors: ({
-        "X": "#d97757", "o": "#1d1b16", "b": "#d3ae78", "k": "#1d1b16", "c": "#e8dfc4",
-        "t": "#a5673f", "T": "#7f4c2f", "g": "#8fa35c", "w": "#9cc3d6", "m": "#a69e89", "n": "#51627a",
+        "X": "#d97757", "o": Tema.ink, "b": Tema.bronze, "k": Tema.ink, "c": Tema.cream,
+        "t": "#a5673f", "T": "#7f4c2f", "g": "#8fa35c", "w": "#9cc3d6", "m": Tema.muted, "n": "#51627a",
         "r": "#d95d48", "y": "#cdbb7e", "z": "#5f5a68", "e": "#ffd21f"
     })
 
@@ -403,12 +422,34 @@ Item {
                 prize(ctx, "atki", scene.colors.g, ["AAAAAAAAAA"], x + 1, y + 4, true);
                 prize(ctx, "atki", scene.colors.g, ["A", "A"], x + 8, y + 5, true);
             }
+            if (worn.includes("kalem"))
+                prize(ctx, "kalem", "#f2c14e", ["A", "A", "A", "k"], x + 10, y - 1);
+            if (worn.includes("yildiz"))
+                prize(ctx, "yildiz", "#ffd21f", [".A.", "AAA", ".A."], x + 1, y + 3);
+            if (worn.includes("elmas"))
+                prize(ctx, "elmas", "#7fd7ff", [".A.", "AAA", ".A."], x + 8, y + 3);
+            if (worn.includes("madalya"))
+                prize(ctx, "madalya", "#ffd21f", ["rr", "AA", "AA"], x + 5, y + 4);
+            if (worn.includes("papyon"))
+                prize(ctx, "papyon", "#d95d48", ["AA.AA", "AAAAA", "AA.AA"], x + 3.5, y + 4);
             if (bare)
                 return;
             if (scene.festive) {
                 santa(ctx, x, y);
                 return;
             }
+            if (scene.halloween) {
+                witch(ctx, x, y);
+                return;
+            }
+            if (scene.seasonHat === "bahar")
+                prize(ctx, "bahar", "#8fa35c", ["..F.c.F.c..", ".AAAAAAAAAA."], x, y - 1);
+            else if (scene.seasonHat === "yaz")
+                shaded(ctx, ["...yyyyyy...", "..yyyyyyyy..", "..rrrrrrrr..", "yyyyyyyyyyyy"], x, y - 3);
+            else if (scene.seasonHat === "kis")
+                shaded(ctx, ["....cc....", "..nnnnnn..", "..nnnnnn..", "cccccccccc"], x + 1, y - 3);
+            else if (scene.seasonHat === "sonbahar")
+                prize(ctx, "sonbahar", "#d9822b", ["....A.A.....", "...AAAAA.r..", "..AAAAAAArr."], x, y - 2);
             const item = scene.life.headItem;
             if (item === "fiyonk")
                 prize(ctx, item, scene.colors.r, [".AA.AA.", "AAAbAAA", ".AA.AA."], x + 5, y - 3);
@@ -416,8 +457,22 @@ Item {
                 prize(ctx, item, scene.colors.b, ["..kkkkkk..", "..kkkkkk..", "..AAAAAA..", "kkkkkkkkkk"], x + 1, y - 4);
             else if (item === "tac")
                 prize(ctx, item, scene.colors.b, ["A..AA..A", "AA.AA.AA", "AAAAAAAA", "ArAAAArA"], x + 2, y - 4);
-            else if (item === "hale")
+            else if (item === "bant") {
+                prize(ctx, item, "#d95d48", ["AAAAAAAA"], x + 2, y);
+                prize(ctx, item, "#d95d48", ["AA", "A."], x + 10, y);
+            } else if (item === "mario") {
+                prize(ctx, item, "#d62d2d", ["..AAAAAA..", ".AAAAAAAA.", "AAAAccAAAA", "kkkkkkkkkk"], x + 1, y - 3);
+            } else if (item === "link") {
+                prize(ctx, item, "#3f9b3f", ["........AA", ".....AAAAA", "...AAAAAAA", "..AAAAAAAA", "kkkkkkkkkk"], x + 1, y - 4);
+            } else if (item === "ates") {
+                prize(ctx, item, "#ff8a3d", scene.frame % 4 < 2 ? ["..A..", "..AA.", ".AAA.", "AAAAA"]
+                                                                : [".A...", ".AA..", ".AAA.", "AAAAA"], x + 3, y - 4);
+            } else if (item === "hale")
                 prize(ctx, item, "#fff0a8", [".AAAAAA.", "A......A", ".AAAAAA."], x + 2, y - 4);
+        }
+        // Cadilar Bayrami sapkasi
+        function witch(ctx, x, y) {
+            prize(ctx, "cadi", "#7a3fb0", ["....AA....", "...AAAA...", "..AAAAAA..", "..kkkkkk..", "AAAAAAAAAAAA"], x, y - 4);
         }
         // Yilbasi beresi
         function santa(ctx, x, y) {
@@ -444,9 +499,9 @@ Item {
             if (!empty)
                 bloom(ctx, scene.life.stage, x, y - 5);
             shaded(ctx, ["TTTTTTT", ".ttttt.", ".ttttt.", "..ttt.."], x - 1, y);
-            if (scene.festive) {
+            if (scene.festive || scene.halloween) {
                 // Saksida yanip sonen isiklar
-                const lights = ["#e6c85c", "#93bcdd", "#d95d48", "#e8dfc4"];
+                const lights = scene.halloween ? ["#f0913a", "#7a3fb0", "#f0913a", "#8fa35c"] : ["#e6c85c", "#93bcdd", "#d95d48", Tema.cream];
                 for (let i = 0; i < 3; i++) {
                     ctx.fillStyle = lights[(scene.frame / 2 + i) % 4 | 0];
                     ctx.fillRect((x + i * 2) * scene.pixel, (y + 1) * scene.pixel + 1, scene.pixel - 2, scene.pixel - 2);
@@ -504,6 +559,8 @@ Item {
             body(ctx, x, y + 2 + breath * 0.34, null, -1, true);
             if (scene.festive) {
                 santa(ctx, x, y + 2 + breath * 0.34);
+            } else if (scene.halloween) {
+                witch(ctx, x, y + 2 + breath * 0.34);
             } else {
                 // Gece sapkasi
                 shaded(ctx, ["......nnn...", "....nnnnnn..", "..cccccccccc"], x, y - 1 + breath * 0.34);
@@ -755,9 +812,9 @@ Item {
         y: Math.max(0, 8 * scene.pixel - height)
         width: Math.ceil(Math.min(measure.implicitWidth, 260)) + 20
         height: words.implicitHeight + 14
-        color: "#e8dfc4"
+        color: Tema.cream
         border.width: 2
-        border.color: "#1d1b16"
+        border.color: Tema.ink
 
         // Balon genisligi icin olcum
         Text {
@@ -776,7 +833,7 @@ Item {
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            color: "#1d1b16"
+            color: Tema.ink
             font.family: "FantasqueSansM Nerd Font"
             font.pixelSize: 14
         }
@@ -786,7 +843,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: scene.pixel
             height: scene.pixel
-            color: "#1d1b16"
+            color: Tema.ink
         }
     }
 

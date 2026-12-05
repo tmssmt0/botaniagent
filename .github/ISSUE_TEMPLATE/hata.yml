@@ -1,0 +1,28 @@
+name: Bug report / Hata bildirimi
+description: Something does not work as expected / Beklediğim gibi çalışmıyor
+labels: [bug]
+body:
+  - type: textarea
+    id: ne
+    attributes:
+      label: What happened? / Ne oldu?
+      description: What did you do, what did you expect, what happened instead? / Ne yaptın, ne bekledin, ne oldu?
+    validations:
+      required: true
+  - type: textarea
+    id: tani
+    attributes:
+      label: Diagnostics / Tanı bilgisi
+      description: |
+        In the widget, open the Settings tab and press "Report a bug" (it copies this for you), or run
+        `botaniagent-tani rapor 0 en`. Paste the result here. It contains no personal data.
+        / Widget'ta Ayar sekmesinde "Hata bildir" düğmesi bunu kopyalar; buraya yapıştır. Kişisel bilgi içermez.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: deneme
+    attributes:
+      label: Setup check / Kurulum denemesi (optional)
+      description: Output of `botaniagent-tani deneme` in a terminal. / Terminalde `botaniagent-tani deneme` çıktısı.
+      render: text

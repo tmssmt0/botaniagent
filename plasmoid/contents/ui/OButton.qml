@@ -10,18 +10,18 @@ Rectangle {
 
     implicitWidth: words.implicitWidth + 18
     implicitHeight: 24
-    color: primary ? (area.containsMouse ? "#e8dfc4" : "#d3ae78")
-        : area.containsMouse ? (dark ? "#d3ae78" : Qt.rgba(81 / 255, 70 / 255, 47 / 255, 0.95))
-        : dark ? "transparent" : Qt.rgba(81 / 255, 70 / 255, 47 / 255, 0.55)
+    color: primary ? (area.containsMouse ? Tema.cream : Tema.bronze)
+        : area.containsMouse ? (dark ? Tema.bronze : Qt.alpha(Tema.panel, 0.95))
+        : dark ? "transparent" : Qt.alpha(Tema.panel, 0.55)
     border.width: 1
-    border.color: dark ? "#1d1b16" : "#d3ae78"
+    border.color: dark ? Tema.ink : Tema.bronze
 
     Text {
         id: words
         anchors.centerIn: parent
         text: button.label
         textFormat: Text.PlainText
-        color: button.primary || button.dark ? "#1d1b16" : "#e8dfc4"
+        color: button.primary || button.dark ? Tema.ink : Tema.cream
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 12
     }

@@ -19,7 +19,7 @@ Item {
         Text {
             anchors.centerIn: parent
             text: parent.direction < 0 ? "‹" : "›"
-            color: parent.containsMouse ? "#e8dfc4" : "#d3ae78"
+            color: parent.containsMouse ? Tema.cream : Tema.bronze
             font.family: "FantasqueSansM Nerd Font"
             font.pixelSize: 18
         }
@@ -28,7 +28,7 @@ Item {
     Text {
         anchors.verticalCenter: parent.verticalCenter
         text: stepper.label
-        color: "#e8dfc4"
+        color: Tema.cream
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 12
     }
@@ -41,7 +41,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: stepper.value
-            color: "#e8dfc4"
+            color: Tema.cream
             font.family: "FantasqueSansM Nerd Font"
             font.pixelSize: 12
         }

@@ -1,11 +1,12 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Id": "org.botanigochi.widget",
-        "Name": "Botanigochi",
+        "Id": "org.botaniagent.widget",
+        "Name": "Botaniagent",
         "Description": "Claude Code ile çalışan, çiçek yetiştiren, işlerini ve hatırlatmalarını takip eden masaüstü maskotu",
         "Icon": "dialog-messages",
-        "Version": "0.1.0",
+        "Version": "0.2.0",
+        "Website": "https://github.com/tmssmt0/botaniagent",
         "License": "MIT"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

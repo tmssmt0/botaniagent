@@ -13,7 +13,7 @@ Flickable {
     clip: true
     contentHeight: page.height
     boundsBehavior: Flickable.StopAtBounds
-    Controls.ScrollBar.vertical: Controls.ScrollBar {}
+    Controls.ScrollBar.vertical: OScroll {}
 
     readonly property var today: timer.today(timer.now)
     readonly property var week: timer.week(timer.now)
@@ -33,27 +33,27 @@ Flickable {
     }
     function spent(minutes) {
         const h = Math.floor(minutes / 60), m = minutes % 60;
-        return h === 0 ? m + " dk" : h + " sa" + (m ? " " + m + " dk" : "");
+        return h === 0 ? m + Dil.t(" dk") : h + Dil.t(" sa") + (m ? " " + m + Dil.t(" dk") : "");
     }
 
     component Label: Text {
         textFormat: Text.PlainText
-        color: "#e8dfc4"
+        color: Tema.cream
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 12
     }
 
     Column {
         id: page
-        width: tab.width - 12
+        width: tab.width - 16
         spacing: 8
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            color: "#d3ae78"
+            color: Tema.bronze
             text: tab.timer.name(tab.timer.phase)
-                + (tab.timer.phase === "calisma" ? " · tur " + (tab.timer.done + 1) + "/" + tab.timer.rounds : "")
-                + (tab.timer.active && !tab.timer.running ? (tab.timer.waiting ? " · bekliyor" : " · duraklatıldı") : "")
+                + (tab.timer.phase === "calisma" ? Dil.t(" · tur ") + (tab.timer.done + 1) + "/" + tab.timer.rounds : "")
+                + (tab.timer.active && !tab.timer.running ? (tab.timer.waiting ? Dil.t(" · bekliyor") : Dil.t(" · duraklatıldı")) : "")
         }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -80,17 +80,17 @@ Flickable {
         Rectangle {
             width: parent.width
             height: 4
-            color: Qt.rgba(232 / 255, 223 / 255, 196 / 255, 0.18)
+            color: Qt.alpha(Tema.cream, 0.18)
             Rectangle {
                 height: parent.height
                 width: parent.width * tab.timer.fraction
-                color: tab.timer.phase === "calisma" ? "#d3ae78" : "#8fa35c"
+                color: tab.timer.phase === "calisma" ? Tema.bronze : "#8fa35c"
             }
         }
         OField {
             id: task
             width: parent.width
-            placeholder: "Ne üzerinde çalışıyorsun?"
+            placeholder: Dil.t("Ne üzerinde çalışıyorsun?")
             maximumLength: 80
             text: tab.timer.task
             onTextChanged: {
@@ -113,18 +113,18 @@ Flickable {
             spacing: 8
             OButton {
                 primary: true
-                label: tab.timer.running ? "Duraklat" : !tab.timer.active ? "Başlat"
-                    : tab.timer.waiting ? (tab.timer.phase === "calisma" ? "Tura başla" : "Molayı başlat") : "Devam et"
+                label: tab.timer.running ? Dil.t("Duraklat") : !tab.timer.active ? Dil.t("Başlat")
+                    : tab.timer.waiting ? (tab.timer.phase === "calisma" ? Dil.t("Tura başla") : Dil.t("Molayı başlat")) : Dil.t("Devam et")
                 onClicked: tab.run("toggle")
             }
             OButton {
                 visible: tab.timer.active
-                label: tab.timer.phase === "calisma" ? "Molaya geç" : "Molayı atla"
+                label: tab.timer.phase === "calisma" ? Dil.t("Molaya geç") : Dil.t("Molayı atla")
                 onClicked: tab.run("skip")
             }
             OButton {
                 visible: tab.timer.active
-                label: "Bitir"
+                label: Dil.t("Bitir")
                 onClicked: tab.run("stop")
             }
         }
@@ -132,9 +132,8 @@ Flickable {
         Label {
             width: parent.width
             topPadding: 6
-            color: "#d3ae78"
-            text: "Bugün " + tab.today.count + " tur · " + tab.spent(tab.today.minutes)
-                + " · seri " + tab.timer.streak(tab.timer.now) + " gün"
+            color: Tema.bronze
+            text: Dil.f("Bugün {n} tur · {sure} · seri {gun} gün", { n: tab.today.count, sure: tab.spent(tab.today.minutes), gun: tab.timer.streak(tab.timer.now) })
         }
         // Son yedi gun
         Row {
@@ -160,13 +159,13 @@ Flickable {
                         width: 18
                         height: Math.max(2, 32 * parent.modelData.count / tab.busiest)
                         y: 46 - height
-                        color: parent.index === 6 ? "#d3ae78" : Qt.rgba(211 / 255, 174 / 255, 120 / 255, 0.45)
+                        color: parent.index === 6 ? Tema.bronze : Qt.alpha(Tema.bronze, 0.45)
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 48
                         text: parent.modelData.label
-                        color: "#a69e89"
+                        color: Tema.muted
                         font.pixelSize: 10
                     }
                 }
@@ -175,50 +174,50 @@ Flickable {
 
         Label {
             topPadding: 6
-            color: "#d3ae78"
-            text: "Ayarlar"
+            color: Tema.bronze
+            text: Dil.t("Ayarlar")
         }
         OStep {
             width: parent.width
-            label: "Çalışma"
-            value: tab.timer.work + " dk"
+            label: Dil.t("Çalışma")
+            value: tab.timer.work + Dil.t(" dk")
             onStep: d => tab.timer.setValue("work", tab.timer.work + d * (tab.timer.work + d <= 5 ? 1 : 5))
         }
         OStep {
             width: parent.width
-            label: "Kısa mola"
-            value: tab.timer.shortBreak + " dk"
+            label: Dil.t("Kısa mola")
+            value: tab.timer.shortBreak + Dil.t(" dk")
             onStep: d => tab.timer.setValue("shortBreak", tab.timer.shortBreak + d)
         }
         OStep {
             width: parent.width
-            label: "Uzun mola"
-            value: tab.timer.longBreak + " dk"
+            label: Dil.t("Uzun mola")
+            value: tab.timer.longBreak + Dil.t(" dk")
             onStep: d => tab.timer.setValue("longBreak", tab.timer.longBreak + d * (tab.timer.longBreak + d <= 5 ? 1 : 5))
         }
         OStep {
             width: parent.width
-            label: "Uzun moladan önceki tur"
+            label: Dil.t("Uzun moladan önceki tur")
             value: tab.timer.rounds
             onStep: d => tab.timer.setValue("rounds", tab.timer.rounds + d)
         }
         OSwitch {
-            label: "Mola kendiliğinden başlasın"
+            label: Dil.t("Mola kendiliğinden başlasın")
             checked: tab.timer.autoBreak
             onToggled: v => tab.timer.setValue("autoBreak", v)
         }
         OSwitch {
-            label: "Sonraki tur kendiliğinden başlasın"
+            label: Dil.t("Sonraki tur kendiliğinden başlasın")
             checked: tab.timer.autoWork
             onToggled: v => tab.timer.setValue("autoWork", v)
         }
         OSwitch {
-            label: "Tur ve hatırlatmalarda ses çal"
+            label: Dil.t("Tur ve hatırlatmalarda ses çal")
             checked: tab.timer.sound
             onToggled: v => tab.timer.setValue("sound", v)
         }
         OSwitch {
-            label: "Çalışırken bildirimleri sustur"
+            label: Dil.t("Çalışırken bildirimleri sustur")
             checked: tab.timer.quiet
             onToggled: v => tab.timer.setValue("quiet", v)
         }

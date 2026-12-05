@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Sohbet kartina eklenecek dosyalarin yollarini yazar (her satirda bir yol).
 
-Kullanim: botanigochi-ek dosya            dosya secme penceresi acar
-          botanigochi-ek ekran [saniye]   secilen ekran bolgesini kaydeder
-          botanigochi-ek pano             panodaki dosyalari veya gorseli verir
-          botanigochi-ek tam              gecerli ekranin tamamini kaydeder (hizli soru penceresi)
+Kullanim: botaniagent-ek dosya            dosya secme penceresi acar
+          botaniagent-ek ekran [saniye]   secilen ekran bolgesini kaydeder
+          botaniagent-ek pano             panodaki dosyalari veya gorseli verir
+          botaniagent-ek tam              gecerli ekranin tamamini kaydeder (hizli soru penceresi)
 Yalnizca kullanici karttaki dugmeye, Ctrl+V'ye veya hizli soru kisayoluna basinca calisir.
 Pano duz metinse hicbir sey yazmaz; araci yoksa "EKSIK" yazar.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ev = Path.home()
-klasor = ev / ".local/share/botanigochi/calisma" / "ekler"
+klasor = ev / ".local/share/botaniagent/calisma" / "ekler"
 
 
 def ayar(*ek):
@@ -98,4 +98,4 @@ elif sys.argv[1:2] == ["tam"]:
 elif sys.argv[1:2] == ["ekran"]:
     ekran(min(int(sys.argv[2]), 30) if len(sys.argv) > 2 else 0)
 else:
-    sys.exit("Kullanim: botanigochi-ek dosya | ekran [saniye] | tam | pano")
+    sys.exit("Kullanim: botaniagent-ek dosya | ekran [saniye] | tam | pano")

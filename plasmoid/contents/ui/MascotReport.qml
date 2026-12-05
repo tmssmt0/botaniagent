@@ -1,5 +1,4 @@
 import QtQuick
-import "sozler.js" as Sozler
 
 // Gunun ozeti ve haftalik karne. Yalnizca karttaki kayitlardan hazirlanir; Claude'a istek gitmez.
 QtObject {
@@ -12,7 +11,7 @@ QtObject {
 
     function spent(minutes) {
         const h = Math.floor(minutes / 60), m = minutes % 60;
-        return h === 0 ? m + " dk" : h + " sa" + (m ? " " + m + " dk" : "");
+        return h === 0 ? m + Dil.t(" dk") : h + Dil.t(" sa") + (m ? " " + m + Dil.t(" dk") : "");
     }
     function pickOne(list) {
         return list[Math.floor(Math.random() * list.length)];
@@ -25,25 +24,25 @@ QtObject {
         const focus = timer.today(yesterday), finished = todo.doneOn(yesterday);
         const past = [];
         if (focus.count > 0)
-            past.push(focus.count + " odak turu (" + spent(focus.minutes) + ")");
+            past.push(Dil.f("{n} odak turu ({sure})", { n: focus.count, sure: spent(focus.minutes) }));
         if (finished > 0)
-            past.push(finished + " iş bitti");
+            past.push(Dil.f("{n} iş bitti", { n: finished }));
         if (past.length)
-            lines.push("Dün: " + past.join(", "));
+            lines.push(Dil.t("Dün: ") + past.join(", "));
         const end = todo.atHour(now, 1, 0);
         const due = reminders.items.filter(r => !r.ringing && reminders.dueAt(r) >= now && reminders.dueAt(r) < end);
         for (const r of due.slice(0, 3))
             lines.push("⏰ " + Qt.formatTime(new Date(reminders.dueAt(r)), "HH:mm") + " " + r.text);
         if (due.length > 3)
-            lines.push("… ve " + (due.length - 3) + " hatırlatma daha");
+            lines.push(Dil.f("… ve {n} hatırlatma daha", { n: due.length - 3 }));
         const open = todo.pending(now).slice().sort((a, b) => a.added - b.added);
         if (open.length > 5)
-            lines.push("Listede " + open.length + " iş var, en eski 5'i:");
+            lines.push(Dil.f("Listede {n} iş var, en eski 5'i:", { n: open.length }));
         else if (open.length > 0)
-            lines.push("Bekleyen işler:");
+            lines.push(Dil.t("Bekleyen işler:"));
         if (lines.length === 0)
             return null;
-        return { kind: "gun", title: "Günün özeti", lines: lines, ids: open.slice(0, 5).map(i => i.id) };
+        return { kind: "gun", title: Dil.t("Günün özeti"), lines: lines, ids: open.slice(0, 5).map(i => i.id) };
     }
 
     // Karnesi gosterilmesi gereken haftanin pazar gunu ("yyyy-MM-dd"), yoksa ""
@@ -62,7 +61,7 @@ QtObject {
     function weekly(sunday) {
         const last = todo.dateOf(sunday);
         const from = todo.atHour(last, -6, 0), to = todo.atHour(last, 1, 0);
-        const names = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+        const names = [Dil.t("Pazar"), Dil.t("Pazartesi"), Dil.t("Salı"), Dil.t("Çarşamba"), Dil.t("Perşembe"), Dil.t("Cuma"), Dil.t("Cumartesi")];
         let rounds = 0, minutes = 0, best = "", bestCount = 0;
         for (let i = 6; i >= 0; i--) {
             const at = todo.atHour(last, -i, 12), day = timer.today(at);
@@ -77,16 +76,16 @@ QtObject {
         const flowers = life.memories.filter(m => m && m.t >= from && m.t < to).length;
         if (rounds === 0 && finished === 0 && flowers === 0)
             return null;
-        const lines = ["✓ Biten iş: " + finished,
-                       "◎ Odak: " + rounds + " tur" + (rounds ? " (" + spent(minutes) + ")" : "")];
+        const lines = [Dil.t("✓ Biten iş: ") + finished,
+                       Dil.f("◎ Odak: {n} tur", { n: rounds }) + (rounds ? " (" + spent(minutes) + ")" : "")];
         if (best)
-            lines.push("★ En iyi gün: " + best + " (" + bestCount + " tur)");
-        lines.push("✿ Açan çiçek: " + flowers);
+            lines.push(Dil.f("★ En iyi gün: {gun} ({n} tur)", { gun: best, n: bestCount }));
+        lines.push(Dil.t("✿ Açan çiçek: ") + flowers);
         const left = todo.pending(to - 1).length;
         if (left > 0)
-            lines.push("… Bekleyen iş: " + left);
+            lines.push(Dil.t("… Bekleyen iş: ") + left);
         const score = finished + rounds;
-        lines.push(pickOne(score >= 15 ? Sozler.karneIyi : score >= 5 ? Sozler.karneOrta : Sozler.karneAz));
-        return { kind: "hafta", title: "Haftalık karne", lines: lines, ids: [] };
+        lines.push(pickOne(score >= 15 ? Dil.sozler.karneIyi : score >= 5 ? Dil.sozler.karneOrta : Dil.sozler.karneAz));
+        return { kind: "hafta", title: Dil.t("Haftalık karne"), lines: lines, ids: [] };
     }
 }

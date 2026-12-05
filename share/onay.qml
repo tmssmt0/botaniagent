@@ -13,6 +13,7 @@ Window {
     readonly property int start: args.indexOf("--")
     readonly property string heading: start >= 0 ? args[start + 1] : ""
     readonly property string body: start >= 0 ? args[start + 2] : ""
+    readonly property bool en: start >= 0 && args[start + 3] === "en"
     readonly property string family: "FantasqueSansM Nerd Font"
     // Yanlislikla tiklamaya karsi dugme gecikmeli acilir
     property bool waited: false
@@ -29,7 +30,7 @@ Window {
     minimumWidth: 480
     minimumHeight: 320
     visible: true
-    title: "Claude izin istiyor"
+    title: win.en ? "Claude is asking for permission" : "Claude izin istiyor"
     color: "#1d1b16"
     flags: Qt.Dialog | Qt.WindowStaysOnTopHint
     onClosing: Qt.exit(1)
@@ -142,20 +143,20 @@ Window {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: win.seen ? "Ne yapacağından emin değilsen reddet."
-                               : "İzin verebilmek için sonuna kadar kaydır."
+                text: win.seen ? (win.en ? "If you're not sure what it will do, decline." : "Ne yapacağından emin değilsen reddet.")
+                               : (win.en ? "Scroll to the end to be able to allow." : "İzin verebilmek için sonuna kadar kaydır.")
                 color: "#a69e89"
                 font.family: win.family
                 font.pixelSize: 12
             }
             Choice {
                 id: deny
-                label: "Reddet"
+                label: win.en ? "Decline" : "Reddet"
                 tone: "#d78f79"
                 onPicked: Qt.exit(1)
             }
             Choice {
-                label: "İzin ver"
+                label: win.en ? "Allow" : "İzin ver"
                 tone: "#a8b887"
                 enabled: win.waited && win.seen
                 onPicked: if (enabled) Qt.exit(10)

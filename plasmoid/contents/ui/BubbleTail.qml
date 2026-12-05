@@ -4,8 +4,8 @@ import QtQuick
 Item {
     width: 14
     height: 16
-    Rectangle { width: 8; height: 16; color: "#1d1b16" }
-    Rectangle { y: 2; width: 6; height: 12; color: "#e8dfc4" }
-    Rectangle { x: 8; y: 4; width: 6; height: 8; color: "#1d1b16" }
-    Rectangle { x: 6; y: 6; width: 6; height: 4; color: "#e8dfc4" }
+    Rectangle { width: 8; height: 16; color: Tema.ink }
+    Rectangle { y: 2; width: 6; height: 12; color: Tema.cream }
+    Rectangle { x: 8; y: 4; width: 6; height: 8; color: Tema.ink }
+    Rectangle { x: 6; y: 6; width: 6; height: 4; color: Tema.cream }
 }

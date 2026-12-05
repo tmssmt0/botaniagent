@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Uygulama aciksa one getirir, kapaliysa acar.
 
-Kullanim: botanigochi-ac <uygulama> [--arka-planda] [adres...]
+Kullanim: botaniagent-ac <uygulama> [--arka-planda] [adres...]
 claude-tarayici her kapali acilista temiz baslar: eski sekmeler geri gelmez, girisler kalir.
 """
 import json
@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 ev = Path.home()
-profil = ev / ".local/share/botanigochi-brave"
+profil = ev / ".local/share/botaniagent-brave"
 # uygulama: (pencere sinifi, tek pencere yeter mi: aciksa yeniden calistirma)
 UYGULAMALAR = {
     "konsole": ("org.kde.konsole", True),
@@ -65,7 +65,7 @@ def pencereye_git(ad, goster):
     kosul = f"w.resourceClass.toString().toLowerCase().indexOf({json.dumps(sinif)}) >= 0"
     if ad in ("brave", "claude-tarayici"):
         kosul += f" && {json.dumps(surecler(ad))}.indexOf(w.pid) >= 0"
-    iz = f"botanigochi-ac-{os.getpid()}-{time.time_ns()}"
+    iz = f"botaniagent-ac-{os.getpid()}-{time.time_ns()}"
     betik = (f"const l = workspace.windowList().filter(w => w.normalWindow && {kosul});\n"
              f"console.warn({json.dumps(iz)} + ' adet=' + l.length);\n"
              f"if (l.length && {json.dumps(goster)}) {{ const w = l[l.length - 1]; w.minimized = false; "
@@ -99,7 +99,7 @@ def temiz_baslangic():
     veri = json.loads(dosya.read_text())
     veri.setdefault("session", {})["restore_on_startup"] = 5
     veri.setdefault("profile", {}).update(exit_type="Normal", exited_cleanly=True)
-    gecici = dosya.with_name("Preferences.botanigochi")
+    gecici = dosya.with_name("Preferences.botaniagent")
     gecici.write_text(json.dumps(veri, ensure_ascii=False, separators=(",", ":")))
     gecici.chmod(0o600)
     gecici.replace(dosya)
@@ -111,7 +111,7 @@ def calistir(komut):
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in UYGULAMALAR:
-        sys.exit("Kullanim: botanigochi-ac <" + "|".join(UYGULAMALAR) + ">")
+        sys.exit("Kullanim: botaniagent-ac <" + "|".join(UYGULAMALAR) + ">")
     ad = sys.argv[1]
     arka = "--arka-planda" in sys.argv[2:]
     adresler = [a for a in sys.argv[2:] if a.startswith(("http://", "https://"))] \

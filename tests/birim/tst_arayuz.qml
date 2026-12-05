@@ -26,7 +26,7 @@ Rectangle {
     SignalSpy { id: edit; target: mt; signalName: "editLines" }
     TestCase {
         name: "arayuz"; when: windowShown
-        function shot(name) { wait(200); grabImage(base).save("/tmp/botanigochi-birim/" + name + ".png"); }
+        function shot(name) { wait(200); grabImage(base).save("/tmp/botaniagent-birim/" + name + ".png"); }
         function find(item, test) {
             if (test(item)) return item;
             const kids = item.children || [];
@@ -67,7 +67,8 @@ Rectangle {
             l.minutes = 300; l.growth = 66;
             const field = find(mt, i => i.placeholder === "Bir isim ver, Enter'a bas"); field.focusField();
             for (const c of "Pikse") keyClick(c); keyClick(Qt.Key_Return); compare(l.name, "Pikse"); shot("c1-maskot");
-            const k0 = find(mt, i => i.contentY !== undefined && i.positionViewAtEnd === undefined && i.visible); const eb = button(mt, "Sözlerimi düzenle"); k0.contentY = Math.max(0, eb.mapToItem(k0.contentItem, 0, 0).y - 40); wait(100); press(eb); compare(edit.count, 1); k0.contentY = 0; verify(!!button(mt, "Öğrendiklerini düzenle"));
+            const sb = button(mt, "Sözlerimi düzenle"); const flm = find(mt, i => i.contentY !== undefined && i.visible); flm.contentY = Math.max(0, sb.mapToItem(flm.contentItem, 0, 0).y - 150); wait(100);
+            press(sb); compare(edit.count, 1); verify(!!button(mt, "Öğrendiklerini düzenle"));
             const og = find(mt, i => i.label === "Sohbetten kendiliğinden söz öğrensin"); compare(l.learn, true); const kaydir = find(mt, i => i.contentY !== undefined && i.positionViewAtEnd === undefined && i.visible); kaydir.contentY = kaydir.contentHeight - kaydir.height; wait(100); press(og); compare(l.learn, false); shot("c2-alt"); kaydir.contentY = 0;
             const kapali = l.save(); l.learn = true; l.load(kapali, Date.now()); compare(l.learn, false); l.allowLearning(true);
             l.load('{"born":1}', Date.now()); compare(l.learn, true); l.load(kayitIsim(), Date.now());

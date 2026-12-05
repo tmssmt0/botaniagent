@@ -10,7 +10,7 @@ Item {
     property bool step: false
     signal clicked()
     readonly property color body: "#d97757"
-    readonly property color eye: "#1d1b16"
+    readonly property color eye: Tema.ink
 
     // X: govde, o: goz, .: bos
     readonly property var rows: [

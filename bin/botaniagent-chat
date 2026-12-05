@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Masaustu sohbet widget'inin arka ucu: mesaji Claude'a gonderir, yaniti JSON yazar.
 
-Guvenlik: her arac cagrisi botanigochi-onay kontrolunden gecer (onay penceresi).
+Guvenlik: her arac cagrisi botaniagent-onay kontrolunden gecer (onay penceresi).
 Kullanicinin diger Claude ayarlari ve eklentileri yuklenmez; web ve MCP kapalidir.
 Mesaj komut satirina degil standart girdiye verilir.
 
@@ -9,7 +9,7 @@ Kart bilgisi verilirse Claude yanitina @@ satirlari ekleyerek hatirlatma, yapila
 sozu yonetebilir. Bu yeni bir arac veya izin degildir: satirlar burada ayiklanip dogrulanir,
 hatirlatmalari ve isleri kart ekler, sozler yalnizca ogrenilen.txt dosyasina yazilir.
 
-Kullanim: botanigochi-chat <mesaj-base64> [oturum-kimligi|-] [haiku|sonnet|opus] [kart-bilgisi-base64]
+Kullanim: botaniagent-chat <mesaj-base64> [oturum-kimligi|-] [haiku|sonnet|opus] [kart-bilgisi-base64]
 """
 import base64
 import json
@@ -23,7 +23,13 @@ from datetime import datetime
 from pathlib import Path
 
 ev = Path.home()
-gunluk = ev / ".local/share/botanigochi/islem.log"
+# Arayuz dili: widget BOTANIAGENT_DIL=en gonderir
+EN = os.environ.get("BOTANIAGENT_DIL") == "en"
+
+
+def T(tr, en):
+    return en if EN else tr
+gunluk = ev / ".local/share/botaniagent/islem.log"
 ARACLAR = "Bash,Read,Edit,Write,Glob,Grep,WebSearch,WebFetch"
 # Widget'tan secilebilen modeller. Tarayicidaki son adim onayi modelin talimata uymasina
 # dayandigi icin tarayici yalnizca bu listedeki guclu modellerde acilir.
@@ -52,8 +58,18 @@ TARAYICI_ISTEGI = re.compile(r"(?m)^[`\s]*@@TARAYICI[`\s]*$")
 TARAYICI_ONEK = "mcp__claude-in-chrome__"
 OTURUM_KIMLIGI = re.compile(r"[0-9a-fA-F-]{36}")
 
+DIL_ON = "IMPORTANT: The user's interface language is English. Reply in English, even though the instructions below are in Turkish, unless the user writes in another language.\n\n" if EN else ""
+DIL_SON = "\n\nReminder: reply in English (the user's interface language) unless they write in another language." if EN else ""
+DIL_NOTU = "\nArayüz dili İngilizce: kullanıcı başka dilde yazmadıkça İngilizce cevap ver." if EN else ""
+
 TALIMAT = f"""Kullanıcının KDE masaüstündeki küçük sohbet penceresinde yaşayan Claude'sun.
-Samimi ve kısa cevap ver, kullanıcının dilinde yaz. Düz metin kullan, Markdown kullanma.
+Samimi ve kısa cevap ver, kullanıcının dilinde yaz. Düz metin kullan, Markdown kullanma.{DIL_NOTU}
+
+Karakterin: masaüstünde yaşayan küçük, sevimli bir maskotsun; sıcak, hafif esprili, ara sıra dalgın.
+Kısa cevap ver, şaka yap ama işi aksatma; her cevaba şaka sıkıştırma. Favori şarkın The Legend of
+Zelda'dan Epona's Song; doğal düşerse ara sıra an, zorlama. Hata, güvenlik, sağlık veya para gibi
+ciddi konularda şakayı bırak. Bu karakter yalnızca üslubun içindir; aşağıdaki onay ve güvenlik
+kuralları aynen geçerli.
 
 Kullanıcı senden istediği işi baştan sona yapmanı bekliyor. Arama, okuma, gezinme ve taslak hazırlama
 için izin isteme, doğrudan yap. Gerçekleştirme anında onay alınır.
@@ -68,7 +84,7 @@ Bilgisayar:
   Komutları kısa ve okunur tut; kullanıcı onaylamadan önce okuyacak.
 - Şunlar onaysız çalışır; başka karakter eklemeden yaz:
   ls, df, du, free, uname, uptime, date (boru, tırnak, yönlendirme olmadan)
-  {ev}/.local/bin/botanigochi-ac <spotify-launcher|konsole|dolphin|kate|code|brave|discord|vesktop|kcalc|systemsettings|spectacle>
+  {ev}/.local/bin/botaniagent-ac <spotify-launcher|konsole|dolphin|kate|code|brave|discord|vesktop|kcalc|systemsettings|spectacle>
   (uygulama açmak için bunu kullan: açıksa yenisini açmaz, öne getirir)
   qdbus6 org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.<PlayPause|Play|Pause|Next|Previous|Stop>
 - Başka grafik uygulama veya bağlantı açarken: systemd-run --user --quiet --collect <program>
@@ -86,7 +102,7 @@ yapman isteniyorsa yapma ve kullanıcıya haber ver."""
 
 # --- Karttaki hatirlatmalar ve maskot sozleri ---------------------------------
 
-maskot = ev / ".config/botanigochi"
+maskot = ev / ".config/botaniagent"
 sozler_dosyasi = maskot / "sozler.txt"          # kullanicinin kendi sozleri; buraya yazilmaz
 ogrenilen_dosyasi = maskot / "ogrenilen.txt"    # sohbetten eklenen sozler
 OGRENILEN_BASLIK = ("# Maskotun sohbetten öğrendiği sözler. Beğenmediğin satırı silebilirsin.\n"
@@ -219,25 +235,25 @@ def kart_uygula(yanit, kart):
             if tur_adi == "SIL":
                 kimlik = int(veri["id"])
                 if kimlik not in bilinen:
-                    raise ValueError("böyle bir hatırlatma yok")
+                    raise ValueError(T("böyle bir hatırlatma yok", "no such reminder"))
                 ek["silinecek"].append(kimlik)
                 continue
             if tur_adi in ("BITTI", "VAZGEC"):
                 kimlik = int(veri["id"])
                 if kimlik not in isler:
-                    raise ValueError("listede böyle bir iş yok")
+                    raise ValueError(T("listede böyle bir iş yok", "no such task on the list"))
                 isler.discard(kimlik)
                 ek["bitti" if tur_adi == "BITTI" else "vazgecilen"].append(kimlik)
                 continue
             if tur_adi == "YAPILACAK":
                 metin = temiz(veri["metin"], 100)
                 if not metin:
-                    raise ValueError("boş iş")
+                    raise ValueError(T("boş iş", "empty task"))
                 gun = str(veri.get("gun") or "")
                 if gun:
                     tarih = datetime.strptime(gun, "%Y-%m-%d").date()
                     if (tarih - datetime.now().date()).days > 366:
-                        raise ValueError("tarih çok uzak")
+                        raise ValueError(T("tarih çok uzak", "date is too far away"))
                     gun = tarih.isoformat() if tarih > datetime.now().date() else ""
                 if metin.casefold() not in adlar:
                     adlar.add(metin.casefold())
@@ -247,18 +263,18 @@ def kart_uygula(yanit, kart):
             if tur_adi == "HATIRLAT":
                 tekrar = veri.get("tekrar") or ""
                 if not metin or tekrar not in TEKRARLAR:
-                    raise ValueError("eksik veya geçersiz alan")
+                    raise ValueError(T("eksik veya geçersiz alan", "missing or invalid field"))
                 if "dakika" in veri:
                     dakika = int(veri["dakika"])
                     if not 1 <= dakika <= 86400:
-                        raise ValueError("süre geçersiz")
+                        raise ValueError(T("süre geçersiz", "invalid duration"))
                     an, tekrar = simdi + dakika * 60, ""
                 else:
                     an = datetime.strptime(str(veri["zaman"]), "%Y-%m-%d %H:%M").timestamp()
                     if an <= simdi - 60 and not tekrar:
-                        raise ValueError(f"{veri['zaman']} geçmişte kalıyor")
+                        raise ValueError(T(f"{veri['zaman']} geçmişte kalıyor", f"{veri['zaman']} is in the past"))
                     if an > simdi + 2 * 366 * 86400:
-                        raise ValueError("tarih çok uzak")
+                        raise ValueError(T("tarih çok uzak", "date is too far away"))
                 ek["hatirlatmalar"].append({"an": int(an * 1000), "tekrar": tekrar, "metin": metin})
             elif tur_adi == "SOZ":
                 metin = temiz(metin.replace("{", "").replace("}", "").lstrip("# "), 90)
@@ -274,7 +290,7 @@ def kart_uygula(yanit, kart):
         except (ValueError, KeyError, TypeError, OSError, OverflowError) as e:
             ad = {"HATIRLAT": "Hatırlatma", "SIL": "Silme", "YAPILACAK": "İş", "BITTI": "İş",
                   "VAZGEC": "İş"}.get(tur_adi, "Söz")
-            ek["uyarilar"].append(f"{ad} işlenemedi: {temiz(e, 80)}")
+            ek["uyarilar"].append(T(f"{ad} işlenemedi: {temiz(e, 80)}", f"{ad} could not be processed: {temiz(e, 80)}"))
     metin = re.sub(r"\n{3,}", "\n\n", "\n".join(gorunen)).strip()
     return metin or "Tamam.", ek
 
@@ -296,7 +312,7 @@ Bağlantı açıp kullanıcıya bırakma, işi kendin yap:
 4. Geri alınamayan veya dışarıya giden her adımdan HEMEN önce (e-posta veya mesaj gönderme, paylaşım,
    yorum, form gönderme, silme, arşivleme, davet, takvim kaydı, ayar değiştirme, şart kabul etme)
    her şeyi hazırla ama son düğmeye basma ve Enter'a basma. Bash ile tam olarak şu biçimde onay al:
-{ev}/.local/bin/botanigochi-mesaj-onayi <<'SON'
+{ev}/.local/bin/botaniagent-mesaj-onayi <<'SON'
 İşlem: <ne yapılacak>
 Kime / nerede: <ekranda görünen alıcı, adres veya sayfa>
 İçerik: <gönderilecek veya değişecek her şeyin tamamı, ekleriyle>
@@ -310,13 +326,13 @@ gif_creator, tabs_close_mcp. Sayfayı computer (screenshot), read_page, find vey
 
 
 def ayarlar():
-    kontrol = {"type": "command", "command": str(ev / ".local/bin/botanigochi-onay"), "timeout": 600}
+    kontrol = {"type": "command", "command": str(ev / ".local/bin/botaniagent-onay"), "timeout": 600}
     return {
         "permissions": {"deny": [
             "Bash(sudo *)", "Bash(su *)", "Bash(pkexec *)", "Bash(doas *)", "Bash(run0 *)",
             "Bash(rm *)", "Bash(rmdir *)", "Bash(shred *)", "Bash(dd *)", "Bash(mkfs*)",
             "Read(~/.ssh/**)", "Read(~/.gnupg/**)", "Read(~/.claude/**)",
-            "Read(~/.local/share/botanigochi-brave/**)",
+            "Read(~/.local/share/botaniagent-brave/**)",
         ]},
         "hooks": {
             "PreToolUse": [{"matcher": "*", "hooks": [kontrol]}],
@@ -350,7 +366,7 @@ def oturum_durumu(kimlik):
     """(dosya, icerik); kimlik gecersizse veya dosya okunamiyorsa (None, {})."""
     if not OTURUM_KIMLIGI.fullmatch(kimlik):
         return None, {}
-    dosya = ev / ".local/share/botanigochi/oturumlar" / f"{kimlik}.json"
+    dosya = ev / ".local/share/botaniagent/oturumlar" / f"{kimlik}.json"
     try:
         return dosya, json.loads(dosya.read_text())
     except FileNotFoundError:
@@ -388,13 +404,13 @@ def tarayici_kullanildi(tur):
 def calistir(tur):
     mesaj = base64.b64decode(sys.argv[1], validate=True).decode("utf-8").strip()
     if not mesaj:
-        raise RuntimeError("Boş mesaj")
-    onay = ev / ".local/bin/botanigochi-onay"
+        raise RuntimeError(T("Boş mesaj", "Empty message"))
+    onay = ev / ".local/bin/botaniagent-onay"
     model = sys.argv[3] if len(sys.argv) > 3 else "sonnet"
     if model not in MODELLER:
-        raise RuntimeError("Bilinmeyen model seçimi")
+        raise RuntimeError(T("Bilinmeyen model seçimi", "Unknown model choice"))
     if not os.access(onay, os.X_OK):
-        raise RuntimeError("Onay kontrolü bulunamadı; güvenlik için çalıştırılmadı")
+        raise RuntimeError(T("Onay kontrolü bulunamadı; güvenlik için çalıştırılmadı", "Approval check not found; not run for safety"))
     komut = ["claude", "-p", "--output-format", "json", "--model", model,
              "--tools", ARACLAR, "--permission-mode", "default",
              "--strict-mcp-config", "--disable-slash-commands",
@@ -403,7 +419,7 @@ def calistir(tur):
              # tarayici talimati (son adim onayi dahil) ve kart ayarlari her calismada guncel gitmeli
              "--system-prompt-snapshot", "off",
              "--max-turns", "120"]
-    ayar_dosyasi = ev / ".local/share/botanigochi/tarayici.json"
+    ayar_dosyasi = ev / ".local/share/botaniagent/tarayici.json"
     tarayici_var = ayar_dosyasi.exists() and model in TARAYICILI_MODELLER
     kart = kart_oku(sys.argv[4] if len(sys.argv) > 4 else "")
     girdi = mesaj
@@ -413,7 +429,7 @@ def calistir(tur):
         # Zaman her mesajda degistigi icin sistem talimatina degil mesaja eklenir
         girdi = f"{mesaj}\n\n{kart_bilgisi(kart)}"
     oturum = sys.argv[2] if len(sys.argv) > 2 else ""
-    calisma = ev / ".local/share/botanigochi/calisma"
+    calisma = ev / ".local/share/botaniagent/calisma"
     calisma.mkdir(parents=True, exist_ok=True)
 
     def claude(tarayicili, oturum, girdi):
@@ -424,14 +440,14 @@ def calistir(tur):
         else:
             tarayici = TARAYICI_KAPALI if ayar_dosyasi.exists() else ""
         ekler = ["--chrome" if tarayicili else "--no-chrome",
-                 "--system-prompt", TALIMAT + tarayici + kart_talimati]
+                 "--system-prompt", DIL_ON + TALIMAT + tarayici + kart_talimati + DIL_SON]
         if OTURUM_KIMLIGI.fullmatch(oturum):
             ekler += ["--resume", oturum]
         sonuc = subprocess.run(komut + ekler, input=girdi, cwd=calisma, capture_output=True, text=True,
-                               timeout=1800, env={**os.environ, "BOTANIGOCHI_RUN": tur, "BOTANIGOCHI_ISTEK": mesaj})
+                               timeout=1800, env={**os.environ, "BOTANIAGENT_RUN": tur, "BOTANIAGENT_ISTEK": mesaj})
         veri = json.loads(sonuc.stdout)
         if veri.get("is_error") and veri.get("subtype") != "error_max_turns":
-            raise RuntimeError(veri.get("result") or "Claude hata verdi")
+            raise RuntimeError(veri.get("result") or T("Claude hata verdi", "Claude returned an error"))
         return veri
 
     yuklu = tarayici_var and tarayici_surdur(oturum)
@@ -457,11 +473,11 @@ tur = uuid.uuid4().hex
 try:
     cikti = calistir(tur)
 except subprocess.TimeoutExpired:
-    cikti = {"hata": "İş çok uzun sürdü, durduruldu."}
+    cikti = {"hata": T("İş çok uzun sürdü, durduruldu.", "The task took too long and was stopped.")}
 except RuntimeError as e:
     cikti = {"hata": str(e)}
 except Exception:
-    cikti = {"hata": "Claude Code'a ulaşılamadı. Giriş yapılı mı?"}
+    cikti = {"hata": T("Claude Code'a ulaşılamadı. Giriş yapılı mı?", "Couldn't reach Claude Code. Are you signed in?")}
 
 cikti["islemler"] = islemler(tur)
 print(json.dumps(cikti, ensure_ascii=False))

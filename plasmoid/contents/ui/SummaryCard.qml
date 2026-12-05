@@ -20,9 +20,9 @@ Rectangle {
 
     implicitWidth: 300
     implicitHeight: Math.min(maxHeight, content.height + 64)
-    color: "#e8dfc4"
+    color: Tema.cream
     border.width: 2
-    border.color: "#1d1b16"
+    border.color: Tema.ink
 
     // Alttaki ogelere tiklama gecmesin
     MouseArea { anchors.fill: parent }
@@ -35,7 +35,7 @@ Rectangle {
 
     component Label: Text {
         textFormat: Text.PlainText
-        color: "#1d1b16"
+        color: Tema.ink
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 12
     }
@@ -55,11 +55,11 @@ Rectangle {
         contentHeight: content.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+        Controls.ScrollBar.vertical: OScroll {}
 
         Column {
             id: content
-            width: parent.width - 8
+            width: parent.width - 16
             spacing: 4
 
             Repeater {
@@ -117,7 +117,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.margins: 6
         dark: true
-        label: "Kapat"
+        label: Dil.t("Kapat")
         onClicked: summary.closed()
     }
 }

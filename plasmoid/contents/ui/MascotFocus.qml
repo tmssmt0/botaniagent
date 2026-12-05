@@ -47,7 +47,7 @@ QtObject {
     readonly property string clock: format(remaining)
 
     function name(of) {
-        return of === "calisma" ? "Odak" : of === "kisa" ? "Kısa mola" : of === "uzun" ? "Uzun mola" : "Hazır";
+        return of === "calisma" ? Dil.t("Odak") : of === "kisa" ? Dil.t("Kısa mola") : of === "uzun" ? Dil.t("Uzun mola") : Dil.t("Hazır");
     }
     function minutesOf(of) {
         return of === "kisa" ? shortBreak : of === "uzun" ? longBreak : work;
@@ -180,7 +180,7 @@ QtObject {
     }
     // Son 7 gun, eskiden yeniye
     function week(at) {
-        const names = ["Pz", "Pt", "Sa", "Ça", "Pe", "Cu", "Ct"];
+        const names = [Dil.t("Pz"), Dil.t("Pt"), Dil.t("Sa"), Dil.t("Ça"), Dil.t("Pe"), Dil.t("Cu"), Dil.t("Ct")];
         const list = [];
         for (let i = 6; i >= 0; i--) {
             const d = new Date(at);

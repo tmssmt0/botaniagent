@@ -22,7 +22,7 @@ Rectangle {
     implicitHeight: 28
     color: Qt.rgba(0, 0, 0, 0.3)
     border.width: 1
-    border.color: input.activeFocus ? "#d3ae78" : Qt.rgba(211 / 255, 174 / 255, 120 / 255, 0.4)
+    border.color: input.activeFocus ? Tema.bronze : Qt.alpha(Tema.bronze, 0.4)
     clip: true
 
     Text {
@@ -32,7 +32,7 @@ Rectangle {
         visible: input.text === "" && input.preeditText === ""
         text: field.placeholder
         elide: Text.ElideRight
-        color: "#a69e89"
+        color: Tema.muted
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 13
     }
@@ -42,9 +42,9 @@ Rectangle {
         anchors.leftMargin: 8
         anchors.rightMargin: 8
         verticalAlignment: TextInput.AlignVCenter
-        color: "#e8dfc4"
-        selectionColor: "#d3ae78"
-        selectedTextColor: "#1d1b16"
+        color: Tema.cream
+        selectionColor: Tema.bronze
+        selectedTextColor: Tema.ink
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 13
         selectByMouse: true

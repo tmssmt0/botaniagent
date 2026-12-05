@@ -1,43 +1,74 @@
-# 🌸 Botanigochi
+# 🌸 Botaniagent
 
-KDE Plasma 6 için masaüstü maskotu: çiçek yetiştirir, yapılacaklarını ve hatırlatmalarını takip eder,
-pomodoro odağında seninle çalışır ve [Claude Code](https://claude.com/claude-code) ile sohbet eder.
-Yetiştirdiğin çiçekler 37 kurgusal türden biri olur; albümdeki ansiklopedi hepsini ve anlamlarını gösterir.
+[English](README.md) · [Türkçe](README.tr.md)
 
-> **Resmî değildir.** Bu, kişisel bir hobi projesidir; Anthropic ile bağlantısı veya onayı yoktur.
-> "Claude", Anthropic'in ticari markasıdır.
+A cute desktop companion for [Claude Code](https://claude.com/claude-code) on KDE Plasma 6. It sits on your desktop
+as a small pixel mascot, chats through Claude Code, keeps your to-dos and reminders, runs pomodoro-style focus
+rounds with you, and grows a little garden of (fictional) flowers while you work.
+Every flower becomes one of 38 invented species; the album's encyclopedia shows them all with their meanings.
+The interface and the mascot's lines come in **English and Turkish** (Settings → Language).
 
-*English:* an unofficial KDE Plasma 6 desktop pet that grows (fictional) flowers, tracks your todos and
-reminders, runs pomodoro focus rounds and chats through the Claude Code CLI. UI text is Turkish.
+> **Unofficial.** This is a personal hobby project. It is not affiliated with or endorsed by Anthropic.
+> "Claude" is a trademark of Anthropic.
 
-## Gereksinimler
-- KDE Plasma 6 (Wayland/X11), `kpackagetool6`
-- Python 3, Qt 6 (`/usr/lib/qt6/bin/qml`)
-- [Claude Code](https://claude.com/claude-code) kurulu ve giriş yapılmış (`claude`)
-- Sesler için `pw-play` (isteğe bağlı)
+## What it does
+- **Chat** with Claude Code from the desktop; ask it to add a reminder or a to-do and it does.
+- **To-dos** and **reminders** (plain text in both languages: `tomorrow 7pm call mom`, `every Monday 9am standup`,
+  `every month on the 15th 10:00 rent`), with desktop notifications.
+- **Focus timer** (pomodoro) with a weekly chart, streaks and achievements.
+- **Flower garden** that grows while you work, a **mascot** with moods, seasonal outfits, music dancing and many lines.
+- Backup / restore, chat export, garden card (PNG), update notice, and a built-in diagnostics report.
 
-## Kurulum
+## Requirements
+- KDE Plasma 6 (Wayland or X11) and `kpackagetool6`
+- Python 3 and Qt 6 (`/usr/lib/qt6/bin/qml`)
+- [Claude Code](https://claude.com/claude-code), installed and signed in (`claude`)
+- Optional, for specific features: `kdialog` (file dialogs: backup, chat export), `pw-play` (sounds),
+  `pactl` (mascot dances to music from any app), `curl` (update check), `xdg-open` (opening links),
+  `busctl` (song info from browsers)
+
+Settings → *Tools and diagnostics* tells you which of these are missing.
+
+## Install
 ```bash
-git clone https://github.com/tmssmt0/botanigochi.git botanigochi
-cd botanigochi
+git clone https://github.com/tmssmt0/botaniagent.git botaniagent
+cd botaniagent
 ./install.sh
 ```
-Sonra masaüstüne sağ tık → *Widget ekle* → **Botanigochi**. Maskot sekmesinde ona bir ad ve sana
-nasıl hitap edeceğini yazabilirsin. Güncellemek için `./install.sh`'ı tekrar çalıştır;
-kaldırmak için `./uninstall.sh`.
+Then right-click the desktop → *Add Widgets* → **Botaniagent**. On first start it greets you and lets you pick
+a language, a name for the mascot and what to call you. To update, run `./install.sh` again; to remove it,
+run `./uninstall.sh`.
 
-## ⚠️ Güvenlik
-Sohbet, `claude -p` ile **senin bilgisayarında** komut/araç çalıştırabilen bir ajan başlatır.
-Her araç çağrısı `botanigochi-onay` kapısından geçer; bankacılık/ödeme siteleri ve hassas klasörler
-(şifre kasaları, ssh anahtarları vb.) yasaklıdır, gönderim/silme gibi işler onay penceresi ister.
-Bu koruma tam değildir: ne onayladığına dikkat et, kodu okuyup riskleri kendin değerlendir.
-Sorumluluk kullanıcıdadır (bkz. LICENSE).
+The first time, run `claude` once in a terminal and sign in.
 
-## Testler
+## Something wrong?
+Run the setup check in a terminal:
 ```bash
-python3 tests/birim.py          # QML bileşen testleri
-python3 tests/arka_uc_dene.py   # arka uç betikleri
+botaniagent-tani deneme
+```
+Or open Settings → *Report a bug*: it copies a short diagnostics report (versions, missing tools, recent errors;
+no personal data) and opens the issue form. Nothing is sent automatically.
+
+## Settings
+The **Settings** tab lets you change the language, color theme (five presets plus a Halloween one), card opacity,
+corner radius, sounds and volume, a custom sound file, which apps the mascot dances to, and which notifications
+you receive.
+
+## ⚠️ Security
+The chat starts an agent through `claude -p` that can run commands and tools **on your computer**.
+Every tool call passes through an approval gate (`botaniagent-onay`): banking and payment sites and sensitive
+folders (password stores, SSH keys, and similar) are blocked, and actions such as sending or deleting ask for
+your permission in a confirmation window.
+This protection is not perfect. Read what you approve, review the code, and judge the risks yourself.
+You use it at your own risk (see LICENSE).
+
+## Contributing and tests
+See [CONTRIBUTING.md](CONTRIBUTING.md). Code identifiers and comments are mostly Turkish (the project started as a
+personal widget); everything the user sees is translated.
+```bash
+python3 tests/birim.py          # QML component tests
+python3 tests/arka_uc_dene.py   # backend scripts
 ```
 
-## Lisans
+## License
 MIT

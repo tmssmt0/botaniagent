@@ -23,11 +23,17 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ev = Path.home()
-veri_klasoru = ev / ".local/share/botanigochi"
+# Arayuz dili: widget BOTANIAGENT_DIL=en gonderir; gorunen ve Claude'a donen metinler buna gore secilir
+EN = os.environ.get("BOTANIAGENT_DIL") == "en"
+
+
+def T(tr, en):
+    return en if EN else tr
+veri_klasoru = ev / ".local/share/botaniagent"
 gunluk = veri_klasoru / "islem.log"
 tarayici_ayari = veri_klasoru / "tarayici.json"
-profil = ev / ".local/share/botanigochi-brave"
-onay_betigi = ev / ".local/bin/botanigochi-mesaj-onayi"
+profil = ev / ".local/share/botaniagent-brave"
+onay_betigi = ev / ".local/bin/botaniagent-mesaj-onayi"
 ONEK = "mcp__claude-in-chrome__"
 
 YASAK_KOMUTLAR = {
@@ -39,7 +45,7 @@ YASAK_KOMUTLAR = {
 KORUNAN_METIN = (
     ".ssh", ".gnupg", ".claude", ".credentials", "kwalletd", "keyrings", ".netrc", ".aws",
     "BraveSoftware", ".mozilla", "google-chrome", "chromium",
-    "botanigochi", "org.botanigochi.widget", "botanigochi-mesaj",
+    "botaniagent", "org.botaniagent.widget", "botaniagent-mesaj",
 )
 # Okunmasi da yazilmasi da yasak
 GIZLI = [ev / p for p in (
@@ -47,16 +53,16 @@ GIZLI = [ev / p for p in (
     ".local/share/kwalletd", ".local/share/keyrings", ".mozilla",
     ".config/BraveSoftware", ".config/google-chrome", ".config/chromium",
     ".config/vesktop", ".config/spotify", ".config/Claude",
-    ".local/share/botanigochi-brave", ".local/share/botanigochi-chrome",
+    ".local/share/botaniagent-brave", ".local/share/botaniagent-chrome",
 )]
 # Yazilmasi yasak: onay duzeni ve eski gorunum yedegi
 YAZILAMAZ = [ev / p for p in (
-    ".local/bin/botanigochi-chat", ".local/bin/botanigochi-onay",
-    ".local/bin/botanigochi-mesaj-onayi", ".local/bin/botanigochi-ac",
-    ".local/bin/botanigochi-ek", ".local/bin/botanigochi-dock-ac",
-    ".local/share/kwin/scripts/botanigochi-dock",
-    ".local/bin/botanigochi-hizli-sor", ".local/share/applications/botanigochi-hizli-sor.desktop",
-    ".local/share/botanigochi", ".local/share/plasma/plasmoids/org.botanigochi.widget",
+    ".local/bin/botaniagent-chat", ".local/bin/botaniagent-onay",
+    ".local/bin/botaniagent-mesaj-onayi", ".local/bin/botaniagent-ac",
+    ".local/bin/botaniagent-ek", ".local/bin/botaniagent-dock-ac",
+    ".local/share/kwin/scripts/botaniagent-dock",
+    ".local/bin/botaniagent-hizli-sor", ".local/share/applications/botaniagent-hizli-sor.desktop",
+    ".local/share/botaniagent", ".local/share/plasma/plasmoids/org.botaniagent.widget",
     "kde-tema-yedek-2026-11-29",
 )]
 ACIK_KLASORLER = [ev / p for p in (
@@ -65,7 +71,7 @@ ACIK_KLASORLER = [ev / p for p in (
 )]
 # Onaysiz calisabilen komutlar; tam eslesme gerekir
 ZARARSIZ = (  # veri dondurmez
-    re.escape(str(Path.home() / ".local/bin/botanigochi-ac")) +
+    re.escape(str(Path.home() / ".local/bin/botaniagent-ac")) +
     r" (spotify-launcher|konsole|dolphin|kate|code|brave|discord|vesktop|kcalc|systemsettings|spectacle)",
     r"qdbus6 org\.mpris\.MediaPlayer2\.[A-Za-z0-9_.-]+ /org/mpris/MediaPlayer2 "
     r"org\.mpris\.MediaPlayer2\.Player\.(PlayPause|Play|Pause|Next|Previous|Stop)",
@@ -115,15 +121,15 @@ def karar_ver(arac, girdi, cwd):
         for parca in re.split(r"""[\s;&|()<>`$"'={},\\]+""", komut):
             ad = parca.rsplit("/", 1)[-1]
             if ad in YASAK_KOMUTLAR or ad.startswith("mkfs") or parca == "-delete":
-                return "yasak", f"'{parca}' yasak (yönetici yetkisi, silme veya disk işlemi)", "", ""
+                return "yasak", T(f"'{parca}' yasak (yönetici yetkisi, silme veya disk işlemi)", f"'{parca}' is forbidden (admin rights, deletion or disk operations)"), "", ""
         for iz in KORUNAN_METIN:
             if iz in komut:
-                return "yasak", f"'{iz}' korunan bir yol", "", ""
-        if "botanigochi-ac" in komut and not any(re.fullmatch(d, komut) for d in ZARARSIZ):
-            return "yasak", "uygulama açıcı yalnızca izinli bir uygulama adıyla çalıştırılabilir", "", ""
+                return "yasak", T(f"'{iz}' korunan bir yol", f"'{iz}' is a protected path"), "", ""
+        if "botaniagent-ac" in komut and not any(re.fullmatch(d, komut) for d in ZARARSIZ):
+            return "yasak", T("uygulama açıcı yalnızca izinli bir uygulama adıyla çalıştırılabilir", "the app launcher can only run with an allowed app name"), "", ""
         aciklama = girdi.get("description", "")
-        icerik = komut + (f"\n\n--- Claude'un açıklaması ---\n{aciklama}" if aciklama else "")
-        baslik = "Claude bir komut çalıştırmak istiyor"
+        icerik = komut + (T(f"\n\n--- Claude'un açıklaması ---\n{aciklama}", f"\n\n--- Claude's explanation ---\n{aciklama}") if aciklama else "")
+        baslik = T("Claude bir komut çalıştırmak istiyor", "Claude wants to run a command")
         if not girdi.get("run_in_background"):
             if any(re.fullmatch(d, komut) for d in ZARARSIZ) or re.fullmatch(LISTELEME, komut):
                 return "oto", komut, baslik, icerik
@@ -132,16 +138,19 @@ def karar_ver(arac, girdi, cwd):
     if arac in ("Write", "Edit"):
         yol = coz(girdi["file_path"], cwd)
         if icinde(yol, GIZLI) or icinde(yol, YAZILAMAZ):
-            return "yasak", f"{yol} korunan bir yol", "", ""
+            return "yasak", T(f"{yol} korunan bir yol", f"{yol} is a protected path"), "", ""
         if arac == "Write":
-            baslik = "Claude bir dosyanın üzerine yazmak istiyor" if yol.exists() \
-                else "Claude yeni bir dosya oluşturmak istiyor"
-            icerik = f"Dosya: {yol}\n\n--- yeni içerik ---\n{girdi['content']}"
+            baslik = T("Claude bir dosyanın üzerine yazmak istiyor", "Claude wants to overwrite a file") if yol.exists() \
+                else T("Claude yeni bir dosya oluşturmak istiyor", "Claude wants to create a new file")
+            icerik = T(f"Dosya: {yol}\n\n--- yeni içerik ---\n{girdi['content']}",
+                       f"File: {yol}\n\n--- new content ---\n{girdi['content']}")
         else:
-            baslik = "Claude bir dosyayı değiştirmek istiyor"
-            hepsi = " (eşleşen her yerde)" if girdi.get("replace_all") else ""
-            icerik = (f"Dosya: {yol}\n\n--- silinecek metin{hepsi} ---\n{girdi['old_string']}"
-                      f"\n\n--- yerine yazılacak ---\n{girdi['new_string']}")
+            baslik = T("Claude bir dosyayı değiştirmek istiyor", "Claude wants to edit a file")
+            hepsi = T(" (eşleşen her yerde)", " (everywhere it matches)") if girdi.get("replace_all") else ""
+            icerik = T(f"Dosya: {yol}\n\n--- silinecek metin{hepsi} ---\n{girdi['old_string']}"
+                       f"\n\n--- yerine yazılacak ---\n{girdi['new_string']}",
+                       f"File: {yol}\n\n--- text to remove{hepsi} ---\n{girdi['old_string']}"
+                       f"\n\n--- replacement ---\n{girdi['new_string']}")
         return "sor", str(yol), baslik, icerik
 
     if arac in ("Read", "Glob", "Grep"):
@@ -150,15 +159,15 @@ def karar_ver(arac, girdi, cwd):
         desenler = [girdi.get("pattern", "")] if arac == "Glob" else [girdi.get("glob", "")]
         kacak = any(d.startswith(("/", "~")) or ".." in d for d in desenler)
         if icinde(yol, GIZLI) or any(iz in d for d in desenler for iz in KORUNAN_METIN):
-            return "yasak", f"{yol} gizli bilgi içeren bir yol", "", ""
+            return "yasak", T(f"{yol} gizli bilgi içeren bir yol", f"{yol} is a path that holds secrets"), "", ""
         gizli_parca = icinde(yol, [ev]) and any(p.startswith(".") for p in yol.relative_to(ev).parts)
         ayrinti = json.dumps(girdi, ensure_ascii=False, indent=2)
-        icerik = f"Konum: {yol}\n\n{ayrinti}"
+        icerik = T(f"Konum: {yol}\n\n{ayrinti}", f"Location: {yol}\n\n{ayrinti}")
         if icinde(yol, ACIK_KLASORLER) and not gizli_parca and not kacak:
-            return "oto", str(yol), "Claude bu konumu okumak istiyor", icerik
-        return "sor", str(yol), "Claude bu konumu okumak istiyor", icerik
+            return "oto", str(yol), T("Claude bu konumu okumak istiyor", "Claude wants to read this location"), icerik
+        return "sor", str(yol), T("Claude bu konumu okumak istiyor", "Claude wants to read this location"), icerik
 
-    return "yasak", f"{arac} aracı bu pencerede kapalı", "", ""
+    return "yasak", T(f"{arac} aracı bu pencerede kapalı", f"the {arac} tool is disabled in this window"), "", ""
 
 
 def adres_sorunu(adres):
@@ -166,7 +175,7 @@ def adres_sorunu(adres):
     if adres in ("back", "forward"):
         return None
     if any(c.isspace() or c == "\\" for c in adres):
-        return "adres biçimi geçersiz"
+        return T("adres biçimi geçersiz", "invalid address format")
     if "://" not in adres:
         adres = "https://" + adres
     try:
@@ -174,9 +183,9 @@ def adres_sorunu(adres):
         alan = (parca.hostname or "").rstrip(".").encode("idna").decode()
         parca.port  # gecersiz port hata verir
     except (ValueError, UnicodeError):
-        return "adres biçimi geçersiz"
+        return T("adres biçimi geçersiz", "invalid address format")
     if parca.scheme not in ("http", "https") or "@" in parca.netloc:
-        return "yalnızca normal web adresleri açılabilir"
+        return T("yalnızca normal web adresleri açılabilir", "only regular web addresses can be opened")
     son = alan.rsplit(".", 1)[-1]
     try:
         genel = ipaddress.ip_address(alan).is_global
@@ -184,33 +193,33 @@ def adres_sorunu(adres):
         genel = "." in alan and not re.fullmatch(r"\d+|0x[0-9a-f]*", son) \
             and son not in ("local", "localhost", "lan", "internal", "home", "arpa")
     if not genel:
-        return "yerel ağ ve bu bilgisayarın adresleri kapalı"
+        return T("yerel ağ ve bu bilgisayarın adresleri kapalı", "local network and this computer's addresses are blocked")
     if any(p in alan for p in YASAK_ALAN_PARCASI) or \
             any(alan == a or alan.endswith("." + a) for a in YASAK_ALANLAR):
-        return f"{alan} kapalı (banka, ödeme, resmi işlem veya Claude hesabı)"
+        return T(f"{alan} kapalı (banka, ödeme, resmi işlem veya Claude hesabı)", f"{alan} is blocked (bank, payment, official services or Claude account)")
     return None
 
 
 def sor(baslik, icerik):
     icerik = gorunur(icerik)
     if len(icerik) > 60000:
-        return False, "İçerik pencerede incelenemeyecek kadar büyük"
-    sure = min(int(os.environ.get("BOTANIGOCHI_ONAY_SURE", "120")), 120)
+        return False, T("İçerik pencerede incelenemeyecek kadar büyük", "The content is too large to review in the window")
+    sure = min(int(os.environ.get("BOTANIAGENT_ONAY_SURE", "120")), 120)
     veri_klasoru.mkdir(parents=True, exist_ok=True)
     with open(veri_klasoru / "kilit", "w") as kilit:
         fcntl.flock(kilit, fcntl.LOCK_EX)  # ayni anda tek pencere
         subprocess.Popen(["notify-send", "-a", "Claude", "-i", "dialog-question",
-                          "Claude onay bekliyor", baslik],
+                          T("Claude onay bekliyor", "Claude is waiting for approval"), baslik],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             sonuc = subprocess.run(
-                ["/usr/lib/qt6/bin/qml", str(veri_klasoru / "onay.qml"), "--", baslik, icerik],
+                ["/usr/lib/qt6/bin/qml", str(veri_klasoru / "onay.qml"), "--", baslik, icerik, "en" if EN else "tr"],
                 timeout=sure, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
-            return False, "Kullanıcı süresinde cevap vermedi"
+            return False, T("Kullanıcı süresinde cevap vermedi", "The user did not answer in time")
     if sonuc.returncode == 10:
-        return True, "Kullanıcı izin verdi"
-    return False, "Kullanıcı reddetti"
+        return True, T("Kullanıcı izin verdi", "The user allowed it")
+    return False, T("Kullanıcı reddetti", "The user declined")
 
 
 # --- Hatirlanan durum: sohbet (oturum) ve tek mesaj (tur) ----------------------
@@ -234,22 +243,24 @@ def durum_yaz(yol, **yeni):
 
 class Baglam:
     def __init__(self, olay):
-        self.tur = durum_yolu(True, os.environ.get("BOTANIGOCHI_RUN", ""))
+        self.tur = durum_yolu(True, os.environ.get("BOTANIAGENT_RUN", ""))
         self.oturum = durum_yolu(False, str(olay.get("session_id", "")))
 
     def internete(self, ne):
         """Dosya okumus bir sohbet internete cikarken mesaj basina bir onay ister."""
         if durum_oku(self.oturum).get("yerel") and not durum_oku(self.tur).get("internet"):
             izin, neden = sor(
-                "Bu sohbet dosyalarını okudu, şimdi internete çıkmak istiyor",
-                f"Senin isteğin:\n{os.environ.get('BOTANIGOCHI_ISTEK', '(bilinmiyor)')}\n\n"
-                f"İlk internet adımı:\n{ne}\n\nİzin verirsen bu iş boyunca tekrar sorulmaz.")
+                T("Bu sohbet dosyalarını okudu, şimdi internete çıkmak istiyor", "This chat has read your files and now wants to go online"),
+                T(f"Senin isteğin:\n{os.environ.get('BOTANIAGENT_ISTEK', '(bilinmiyor)')}\n\n"
+                  f"İlk internet adımı:\n{ne}\n\nİzin verirsen bu iş boyunca tekrar sorulmaz.",
+                  f"Your request:\n{os.environ.get('BOTANIAGENT_ISTEK', '(unknown)')}\n\n"
+                  f"First online step:\n{ne}\n\nIf you allow it, you won't be asked again for this task."))
             kaydet("izin" if izin else "red", "İnternet", "dosya okuduktan sonra internete çıkma")
             if not izin:
                 return False, neden
             durum_yaz(self.tur, internet=True)
         durum_yaz(self.oturum, ag=True)
-        return True, "İnternet adımı"
+        return True, T("İnternet adımı", "Online step")
 
 
 # --- Ayri tarayici ------------------------------------------------------------
@@ -268,14 +279,14 @@ def tarayici_acik():
 
 
 def tarayiciyi_ac():
-    subprocess.run([str(ev / ".local/bin/botanigochi-ac"), "claude-tarayici", "--arka-planda"],
+    subprocess.run([str(ev / ".local/bin/botaniagent-ac"), "claude-tarayici", "--arka-planda"],
                    check=True, timeout=40, stdout=subprocess.DEVNULL)
     time.sleep(20)  # eklentinin baglanmasi icin (kapali acilista olculen: ~12 sn)
 
 
 def adim_sorunu(ad, girdi, ayar):
     if ad == "select_browser" and girdi.get("deviceId") != ayar["cihaz"]:
-        return "yalnızca ayrı Claude Tarayıcısı seçilebilir"
+        return T("yalnızca ayrı Claude Tarayıcısı seçilebilir", "only the separate Claude Browser can be selected")
     if ad == "navigate":
         return adres_sorunu(str(girdi.get("url", "")))
     return None
@@ -286,7 +297,7 @@ def tarayici(arac, girdi, baglam, cwd):
     try:
         ayar = json.loads(tarayici_ayari.read_text())
     except FileNotFoundError:
-        return False, "yasak", "Tarayıcı ayarlanmamış"
+        return False, "yasak", T("Tarayıcı ayarlanmamış", "The browser is not set up")
     ad = arac[len(ONEK):]
     if ad == "browser_batch":
         adimlar = [(a.get("name", ""), a.get("input") or {}) for a in girdi["actions"]]
@@ -296,11 +307,13 @@ def tarayici(arac, girdi, baglam, cwd):
         acik = TARAYICI_ADIM | TARAYICI_BAGLANTI | TARAYICI_YUKLEME
     for adim, g in adimlar:
         if adim == "tabs_close_mcp":
-            return False, "adim", ("Sekmeler açık kalmalı: kullanıcı aynı iş tekrar istendiğinde hızlı olsun "
-                                   "diye kapatılmasını istemiyor. Sekmeyi kapatmadan sonucu bildir.")
+            return False, "adim", T("Sekmeler açık kalmalı: kullanıcı aynı iş tekrar istendiğinde hızlı olsun "
+                                    "diye kapatılmasını istemiyor. Sekmeyi kapatmadan sonucu bildir.",
+                                    "Tabs must stay open: the user doesn't want them closed so repeat tasks stay fast. "
+                                    "Report the result without closing the tab.")
         if adim not in acik:
-            return False, "yasak", f"'{adim}' tarayıcı aracı kapalı" + \
-                (" (toplu istekte)" if ad == "browser_batch" else "")
+            return False, "yasak", T(f"'{adim}' tarayıcı aracı kapalı", f"the '{adim}' browser tool is disabled") + \
+                (T(" (toplu istekte)", " (in a batch)") if ad == "browser_batch" else "")
         sorun = adim_sorunu(adim, g, ayar)
         if sorun:
             return False, "yasak", sorun
@@ -310,8 +323,10 @@ def tarayici(arac, girdi, baglam, cwd):
         fcntl.flock(kilit, fcntl.LOCK_EX)
         if ad not in TARAYICI_BAGLANTI:
             if not durum_oku(baglam.tur).get("secili"):
-                return False, "adim", (f"Önce select_browser ile deviceId={ayar['cihaz']} seç. "
-                                       "Seçilemezse dur ve kullanıcıya söyle.")
+                return False, "adim", T(f"Önce select_browser ile deviceId={ayar['cihaz']} seç. "
+                                         "Seçilemezse dur ve kullanıcıya söyle.",
+                                         f"First select the browser with select_browser, deviceId={ayar['cihaz']}. "
+                                         "If it can't be selected, stop and tell the user.")
         izin, neden = baglam.internete(f"{ad} {json.dumps(girdi, ensure_ascii=False)[:600]}")
         if not izin:
             return False, "adim", neden
@@ -319,28 +334,28 @@ def tarayici(arac, girdi, baglam, cwd):
             tarayiciyi_ac()
             durum_yaz(baglam.tur, secili=False)
             if ad not in TARAYICI_BAGLANTI:
-                return False, "adim", "Tarayıcı kapanmıştı, yeniden açıldı. select_browser ile tekrar seç."
+                return False, "adim", T("Tarayıcı kapanmıştı, yeniden açıldı. select_browser ile tekrar seç.", "The browser had closed and was reopened. Select it again with select_browser.")
         if ad == "select_browser":
             durum_yaz(baglam.tur, secili=False)  # basarisi sonradan dogrulanir
 
     if ad in TARAYICI_YUKLEME:
         yollar = [coz(str(y), cwd) for y in girdi.get("paths") or []]
         if any(icinde(y, GIZLI) or icinde(y, YAZILAMAZ) for y in yollar):
-            return False, "yasak", "gizli veya korunan bir dosya yüklenemez"
+            return False, "yasak", T("gizli veya korunan bir dosya yüklenemez", "a secret or protected file cannot be uploaded")
         icerik = "\n".join(map(str, yollar)) or json.dumps(girdi, ensure_ascii=False, indent=2)
-        izin, neden = sor("Claude bir dosyayı web sayfasına yüklemek istiyor", icerik)
+        izin, neden = sor(T("Claude bir dosyayı web sayfasına yüklemek istiyor", "Claude wants to upload a file to a web page"), icerik)
         kaydet("izin" if izin else "red", "Yükleme", icerik)
         return izin, "adim", neden
-    return True, "adim", "Ayrı tarayıcıda hazırlık adımı"
+    return True, "adim", T("Ayrı tarayıcıda hazırlık adımı", "Preparation step in the separate browser")
 
 
 def son_adim_onayi(komut):
     satirlar = komut.rstrip("\n").split("\n")
     if (len(satirlar) < 3 or satirlar[0] != f"{onay_betigi} <<'SON'"
             or satirlar[-1] != "SON" or "SON" in satirlar[1:-1]):
-        return False, "yasak", "Onay isteği biçimi yanlış"
+        return False, "yasak", T("Onay isteği biçimi yanlış", "The approval request has the wrong format")
     metin = "\n".join(satirlar[1:-1])
-    izin, neden = sor("Claude bunu yapmak üzere. Onaylıyor musun?", metin)
+    izin, neden = sor(T("Claude bunu yapmak üzere. Onaylıyor musun?", "Claude is about to do this. Do you approve?"), metin)
     kaydet("izin" if izin else "red", "Son adım", metin)
     return izin, "adim", neden
 
@@ -348,7 +363,7 @@ def son_adim_onayi(komut):
 def kaydet(durum, arac, ayrinti):
     veri_klasoru.mkdir(parents=True, exist_ok=True)
     with open(gunluk, "a") as f:
-        f.write(json.dumps({"zaman": time.strftime("%F %T"), "tur": os.environ.get("BOTANIGOCHI_RUN", ""),
+        f.write(json.dumps({"zaman": time.strftime("%F %T"), "tur": os.environ.get("BOTANIAGENT_RUN", ""),
                             "durum": durum, "arac": arac, "ayrinti": ayrinti},
                            ensure_ascii=False) + "\n")
 
@@ -379,7 +394,7 @@ def main():
             izin, durum, neden, ayrinti = False, "yasak", sorun, sorun
         elif arac == "WebSearch":
             durum_yaz(baglam.oturum, ag=True)
-            izin, durum, neden = True, "oto", "Web araması"
+            izin, durum, neden = True, "oto", T("Web araması", "Web search")
         else:
             izin, neden = baglam.internete(ayrinti)
             durum = "oto" if izin else "red"
@@ -393,7 +408,7 @@ def main():
         if durum == "yasak":
             izin, neden = False, ayrinti
         elif durum == "oto":
-            izin, neden = True, "Onay gerektirmeyen işlem"
+            izin, neden = True, T("Onay gerektirmeyen işlem", "Action that needs no approval")
         else:
             izin, neden = sor(baslik, icerik)
             durum = "izin" if izin else "red"
@@ -404,9 +419,9 @@ def main():
             durum_yaz(baglam.oturum, yerel=True)
 
     if durum == "yasak":
-        neden = f"Yasak: {neden}. Başka yoldan deneme; kullanıcıya söyle."
+        neden = T(f"Yasak: {neden}. Başka yoldan deneme; kullanıcıya söyle.", f"Forbidden: {neden}. Don't try another way around it; tell the user.")
     elif not izin and durum == "red":
-        neden += ". Aynı işi başka yoldan deneme."
+        neden += T(". Aynı işi başka yoldan deneme.", ". Don't try the same thing another way.")
     kaydet(durum, arac, ayrinti)
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
@@ -417,5 +432,5 @@ def main():
 try:
     main()
 except BaseException as e:  # emin olunamayan her durumda engelle
-    print(f"Onay kontrolü çalışmadı, işlem engellendi: {e!r}", file=sys.stderr)
+    print(T(f"Onay kontrolü çalışmadı, işlem engellendi: {e!r}", f"Approval check failed, action blocked: {e!r}"), file=sys.stderr)
     sys.exit(2)

@@ -8,17 +8,17 @@ import org.kde.taskmanager as TaskManager
 import org.kde.notification
 import org.kde.notificationmanager as Notices
 import "hatirlatma.js" as Zaman
-import "sozler.js" as Sozler
+import "surum.js" as Surum
 
 PlasmoidItem {
     id: root
 
-    readonly property color bronze: "#d3ae78"
-    readonly property color cream: "#e8dfc4"
-    readonly property color muted: "#a69e89"
+    readonly property color bronze: Tema.bronze
+    readonly property color cream: Tema.cream
+    readonly property color muted: Tema.muted
     readonly property color danger: "#d78f79"
     // Kartin zemin saydamligi (1 = opak)
-    readonly property color card: Qt.rgba(29 / 255, 27 / 255, 22 / 255, 0.82)
+    readonly property color card: Qt.alpha(Tema.ink, Tema.kartOpaklik)
     readonly property string family: "FantasqueSansM Nerd Font"
 
     property string session: ""
@@ -79,9 +79,9 @@ PlasmoidItem {
     }
 
     Calar { id: nowPlaying }
-    readonly property bool musicPlaying: nowPlaying.playing
+    readonly property bool musicPlaying: nowPlaying.music
     // Toplanan cicegin hatirasina yazilir
-    readonly property string songNow: musicPlaying && nowPlaying.player.track
+    readonly property string songNow: musicPlaying && nowPlaying.player && nowPlaying.player.track
         ? (nowPlaying.player.artist ? nowPlaying.player.artist + " – " : "") + nowPlaying.player.track : ""
 
     // Etkin bir pencere maskotu tamamen ortuyorsa animasyon durur
@@ -105,7 +105,7 @@ PlasmoidItem {
             readonly property bool minimized: model.IsMinimized === true
             readonly property bool active: model.IsActive === true
             readonly property bool fullscreen: model.IsFullScreen === true
-            readonly property rect area: model.Geometry
+            readonly property rect area: model.Geometry !== undefined ? model.Geometry : Qt.rect(0, 0, 0, 0)
         }
     }
     function checkCovered() {
@@ -140,7 +140,16 @@ PlasmoidItem {
     }
     property bool lifeLoaded: false
     readonly property MascotLife mascotLife: life
+    // Ilk acilis: kayit yoksa karsilama gosterilir (eski kullanicilarda sessizce kapanir)
+    property bool welcome: false
     Component.onCompleted: {
+        const fresh = !Plasmoid.configuration.karsilandi && Plasmoid.configuration.mascot === "" && Plasmoid.configuration.gorunum === "";
+        if (!Plasmoid.configuration.karsilandi && !fresh)
+            Plasmoid.configuration.karsilandi = true;
+        welcome = fresh;
+        if (fresh)
+            Qt.callLater(() => root.setOpen(true));
+        Tema.yukle(Plasmoid.configuration.gorunum);
         life.load(Plasmoid.configuration.mascot, Date.now());
         lifeLoaded = true;
         Plasmoid.configuration.mascot = life.save();
@@ -155,8 +164,266 @@ PlasmoidItem {
         firstCheck.start();
         backup.connectSource(backupCommand + "oku");
     }
+    // Tasima yedegi: ayar ve hafizayi dosyaya aktarir / dosyadan yukler (sohbet gecmisi haric)
+    readonly property string moveCommand: "\"$HOME/.local/bin/botaniagent-tasi\" "
+    property string backupStatus: ""
+    property var pendingImport: null
+    property string pendingName: ""
+    function exportBackup() {
+        const data = JSON.stringify({ surum: 1, tarih: new Date().toISOString().slice(0, 10), mascot: life.save(),
+                                      todos: todoList.save(), reminders: agenda.save(), pomodoro: pomodoro.save(), gorunum: Tema.kaydet() });
+        const b64 = Qt.btoa(unescape(encodeURIComponent(data)));
+        if (b64.length > 90000) {
+            backupStatus = Dil.t("Yedek çok büyük, aktarılamadı.");
+            return;
+        }
+        backupStatus = Dil.t("Dosya penceresi açıldı...");
+        mover.connectSource(moveCommand + "yaz '" + b64 + "' # " + Date.now());
+    }
+    // Sohbeti metin dosyasi olarak aktarir (en yeni mesajlar sigdigi kadar)
+    function exportChat() {
+        const names = { me: Dil.t("Sen"), claude: "Claude", action: "·", error: "!" };
+        const lines = [];
+        let size = 0, cut = false;
+        for (let i = messages.count - 1; i >= 0; i--) {
+            const item = messages.get(i);
+            const text = (item.who === "action" || item.who === "error" ? names[item.who] + " " : "**" + (names[item.who] || item.who) + ":** ") + item.body;
+            const bytes = unescape(encodeURIComponent(text)).length + 2;
+            if (size + bytes > 60000) {
+                cut = true;
+                break;
+            }
+            size += bytes;
+            lines.unshift(text);
+        }
+        if (lines.length === 0) {
+            backupStatus = Dil.t("Dışa aktarılacak sohbet yok.");
+            return;
+        }
+        const head = "# " + Dil.t("Botaniagent sohbeti") + " – " + new Date().toISOString().slice(0, 10) + "\n\n"
+            + (cut ? "_" + Dil.t("Eski mesajlar sığmadı; en yeniler yazıldı.") + "_\n\n" : "");
+        backupStatus = Dil.t("Dosya penceresi açıldı...");
+        mover.connectSource(moveCommand + "metin '" + Qt.btoa(unescape(encodeURIComponent(head + lines.join("\n\n") + "\n"))) + "' # " + Date.now());
+    }
+    // Bahce kartini PNG olarak aktarir: gecici yol alinir, kart cizilip kaydedilir, sonra kaydet penceresi acilir
+    property string cardPath: ""
+    function exportGarden() {
+        backupStatus = Dil.t("Kart hazırlanıyor...");
+        mover.connectSource(moveCommand + "gecici # " + Date.now());
+    }
+    function startCard(path) {
+        cardPath = String(path || "");
+        if (!/^\/[A-Za-z0-9_\/.-]+\.png$/.test(cardPath)) {
+            backupStatus = Dil.t("Dosya işlemi başarısız.");
+            return;
+        }
+        cardLoader.active = true;
+        cardTimer.restart();
+    }
+    function saveCard() {
+        const item = cardLoader.item;
+        const ok = !!item && item.grabToImage(result => {
+            cardLoader.active = false;
+            if (result.saveToFile(root.cardPath))
+                mover.connectSource(root.moveCommand + "resim '" + root.cardPath + "' # " + Date.now());
+            else
+                root.backupStatus = Dil.t("Dosya işlemi başarısız.");
+        });
+        if (!ok) {
+            cardLoader.active = false;
+            backupStatus = Dil.t("Dosya işlemi başarısız.");
+            mover.connectSource(moveCommand + "resim '" + cardPath + "' # " + Date.now());
+        }
+    }
+    Timer {
+        id: cardTimer
+        interval: 700
+        onTriggered: root.saveCard()
+    }
+    Loader {
+        id: cardLoader
+        active: false
+        x: -4000
+        sourceComponent: Rectangle {
+            width: cardScene.width + 24
+            height: cardScene.height + 46
+            color: Tema.ink
+            MascotScene {
+                id: cardScene
+                x: 12
+                y: 12
+                life: root.mascotLife
+                paused: true
+            }
+            Text {
+                x: 12
+                y: cardScene.height + 20
+                width: parent.width - 24
+                elide: Text.ElideRight
+                color: Tema.cream
+                font.family: "FantasqueSansM Nerd Font"
+                font.pixelSize: 12
+                textFormat: Text.PlainText
+                text: root.mascotLife.name + (root.mascotLife.name ? " · " : "") + root.mascotLife.summary(Date.now())
+            }
+        }
+    }
+    function importBackup() {
+        pendingImport = null;
+        backupStatus = Dil.t("Dosya penceresi açıldı...");
+        mover.connectSource(moveCommand + "oku # " + Date.now());
+    }
+    function cancelImport() {
+        pendingImport = null;
+        backupStatus = "";
+    }
+    // Onaylaninca yedegin icerigi bugunku ayar ve hafizanin yerine gecer
+    function applyImport() {
+        const v = pendingImport;
+        pendingImport = null;
+        if (!v)
+            return;
+        Plasmoid.configuration.gorunum = v.gorunum;
+        Tema.yukle(v.gorunum);
+        life.load(v.mascot, Date.now());
+        Plasmoid.configuration.mascot = life.save();
+        agenda.load(v.reminders);
+        pomodoro.load(v.pomodoro, Date.now());
+        todoList.load(v.todos);
+        Plasmoid.configuration.todos = todoList.save();
+        Plasmoid.configuration.reminders = agenda.save();
+        Plasmoid.configuration.pomodoro = pomodoro.save();
+        Plasmoid.configuration.gorunum = Tema.kaydet();
+        backupStatus = Dil.t("Yedek yüklendi.");
+    }
+    P5Support.DataSource {
+        id: mover
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            let r = null;
+            try {
+                r = JSON.parse(String(data.stdout).trim());
+            } catch (e) {
+                root.backupStatus = Dil.t("Dosya işlemi başarısız.");
+                return;
+            }
+            if (r.durum === "iptal") {
+                root.backupStatus = "";
+            } else if (r.durum === "hata") {
+                root.backupStatus = Dil.t("Hata: ") + String(r.neden || "").slice(0, 80);
+            } else if (source.indexOf(" gecici ") >= 0) {
+                root.startCard(r.yol);
+            } else if (source.indexOf(" metin ") >= 0) {
+                root.backupStatus = Dil.t("Sohbet yazıldı: ") + String(r.dosya || "").split("/").pop();
+            } else if (source.indexOf(" resim ") >= 0) {
+                root.backupStatus = Dil.t("Kart yazıldı: ") + String(r.dosya || "").split("/").pop();
+            } else if (source.indexOf(" yaz ") >= 0) {
+                root.backupStatus = Dil.t("Yedek yazıldı: ") + String(r.dosya || "").split("/").pop();
+            } else if (r.veri) {
+                root.pendingImport = r.veri;
+                root.pendingName = String(r.dosya || "");
+                root.backupStatus = "";
+            }
+        }
+    }
+
+    // Gerekli araclar ve tani raporu
+    readonly property string diagCommand: "\"$HOME/.local/bin/botaniagent-tani\" "
+    property var missingTools: []
+    property string diagStatus: ""
+    readonly property var toolReasons: ({ claude: "sohbet", python3: "arka uç", kdialog: "dosya pencereleri",
+        "pw-play": "sesler", pactl: "dans için ses akışı", curl: "sürüm denetimi", "xdg-open": "bağlantı açma", busctl: "tarayıcıdaki şarkı bilgisi" })
+    readonly property string missingText: missingTools.map(n => n + " (" + Dil.t(toolReasons[n] || "") + ")").join(", ")
+    readonly property string welcomeWarning: missingTools.length === 0 ? ""
+        : missingTools.includes("claude") ? Dil.t("Claude Code bulunamadı: sohbet çalışmaz. Kurulum adımları için README'ye bak.")
+        : Dil.t("Bazı araçlar eksik; ayrıntı Ayar sekmesinde.")
+    function checkTools() {
+        diag.connectSource(diagCommand + "kontrol # " + Date.now());
+    }
+    function copyDiag() {
+        const v = String(appVersion || "").replace(/[^0-9A-Za-z._-]/g, "") || "?";
+        diagStatus = "";
+        diag.connectSource(diagCommand + "rapor " + v + " " + Tema.dil + " # " + Date.now());
+    }
+    P5Support.DataSource {
+        id: diag
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            let r = null;
+            try {
+                r = JSON.parse(String(data.stdout).trim());
+            } catch (e) {
+                return;
+            }
+            if (source.indexOf(" kontrol ") >= 0)
+                root.missingTools = Array.isArray(r.eksik) ? r.eksik.filter(x => typeof x === "string").slice(0, 12) : [];
+            else
+                root.diagStatus = r.durum === "tamam" ? Dil.t("Tanı bilgisi panoya kopyalandı.") : Dil.t("Panoya kopyalanamadı.");
+        }
+    }
+    Timer {
+        interval: 3000
+        running: true
+        onTriggered: root.checkTools()
+    }
+
+    // Surum denetimi: GitHub etiketlerine bakar (yalnizca depo adresi metadata'da varsa)
+    readonly property string appVersion: String(Plasmoid.metaData.version || "")
+    readonly property string repoName: Surum.depoAdi(Plasmoid.metaData.website)
+    property string latestVersion: ""
+    readonly property bool updateAvailable: latestVersion !== "" && Surum.yeniMi(appVersion, latestVersion)
+    function checkUpdate() {
+        if (!Tema.guncelleme || repoName === "")
+            return;
+        updater.connectSource("curl -fsS --max-time 8 -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/"
+            + repoName + "/tags?per_page=30' 2>/dev/null # " + Date.now());
+    }
+    function reportBug() {
+        copyDiag();
+        if (repoName !== "")
+            opener.connectSource("xdg-open 'https://github.com/" + repoName + "/issues/new?template=hata.yml' # " + Date.now());
+    }
+    function openReleases() {
+        if (repoName !== "")
+            opener.connectSource("xdg-open 'https://github.com/" + repoName + "/releases' # " + Date.now());
+    }
+    P5Support.DataSource {
+        id: opener
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => disconnectSource(source)
+    }
+    P5Support.DataSource {
+        id: updater
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            root.latestVersion = Surum.enYeni(String(data.stdout));
+            if (root.updateAvailable && Tema.guncelGorulen !== root.latestVersion) {
+                life.tell(Dil.f("Yeni sürüm çıktı: {v}. Ayar sekmesinden bakabilirsin.", { v: root.latestVersion }));
+                Tema.guncelGoruldu(root.latestVersion);
+            }
+        }
+    }
+    Timer {
+        interval: 12 * 3600 * 1000
+        running: Tema.guncelleme && root.repoName !== ""
+        repeat: true
+        onTriggered: root.checkUpdate()
+    }
+    Timer {
+        interval: 20000
+        running: true
+        onTriggered: root.checkUpdate()
+    }
+
     // Yedek (bahce, yapilacaklar, hatirlatmalar): acilista gerekirse geri yukler, sonra saatte bir yazar
-    readonly property string backupCommand: "\"$HOME/.local/bin/botanigochi-yedek\" "
+    readonly property string backupCommand: "\"$HOME/.local/bin/botaniagent-yedek\" "
     property string backupHour: ""
     property bool backupChecked: false
     function backUp(now) {
@@ -202,8 +469,8 @@ PlasmoidItem {
     property double now: Date.now()
 
     // Kullanicinin soz dosyasi ve sohbetten ogrenilen sozler
-    readonly property string linesFile: "\"$HOME/.config/botanigochi/sozler.txt\""
-    readonly property string learnedFile: "\"$HOME/.config/botanigochi/ogrenilen.txt\""
+    readonly property string linesFile: "\"$HOME/.config/botaniagent/sozler.txt\""
+    readonly property string learnedFile: "\"$HOME/.config/botaniagent/ogrenilen.txt\""
     function readLines() {
         lines.connectSource("for f in " + linesFile + " " + learnedFile
             + "; do head -c 65536 \"$f\"; echo; done 2>/dev/null");
@@ -254,6 +521,10 @@ PlasmoidItem {
         onTriggered: battery.connectSource('for b in /sys/class/power_supply/BAT*; do cat "$b/capacity" "$b/status"; break; done 2>/dev/null')
     }
 
+    Connections {
+        target: Tema
+        function onChanged() { Plasmoid.configuration.gorunum = Tema.kaydet(); }
+    }
     // Bildirim ve ses: pencereler maskotu orterken de haber ulassin
     Component {
         id: noticeMaker
@@ -266,6 +537,8 @@ PlasmoidItem {
     }
     function notify(title, body, urgent) {
         const safe = String(body).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        if (!Tema.bildirim && !urgent)
+            return;
         const notice = noticeMaker.createObject(root, { title: title, text: safe,
             urgency: urgent ? Notification.CriticalUrgency : Notification.NormalUrgency });
         notice.sendEvent();
@@ -296,19 +569,19 @@ PlasmoidItem {
             componentName: "plasma_workspace"
             eventId: "notification"
             iconName: "appointment-reminder"
-            urgency: Notification.CriticalUrgency
+            urgency: Tema.kalici ? Notification.CriticalUrgency : Notification.NormalUrgency
             autoDelete: true
             actions: [
-                NotificationAction { label: "Tamam"; onActivated: root.answerReminder(remind.reminder, "tamam") },
-                NotificationAction { label: "10 dk sonra"; onActivated: root.answerReminder(remind.reminder, "10") },
-                NotificationAction { label: "1 saat sonra"; onActivated: root.answerReminder(remind.reminder, "60") }
+                NotificationAction { label: Dil.t("Tamam"); onActivated: root.answerReminder(remind.reminder, "tamam") },
+                NotificationAction { label: Dil.t("10 dk sonra"); onActivated: root.answerReminder(remind.reminder, "10") },
+                NotificationAction { label: Dil.t("1 saat sonra"); onActivated: root.answerReminder(remind.reminder, "60") }
             ]
         }
     }
     function announceReminder(item, late) {
         const safe = item.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const notice = remindMaker.createObject(root, { reminder: item.id,
-            title: late ? "Gecikmiş hatırlatma" : "Hatırlatma", text: safe });
+            title: late ? Dil.t("Gecikmiş hatırlatma") : Dil.t("Hatırlatma"), text: safe });
         notices["r" + item.id] = notice;
         notice.sendEvent();
     }
@@ -322,9 +595,14 @@ PlasmoidItem {
             agenda.snooze(id, Number(choice), Date.now());
         dismiss("r" + id);
     }
+    // Maskot konusurken kisa tik (ayardan acilir)
+    function talkSound() {
+        if (Tema.ses && Tema.konusmaSesi)
+            player.connectSource(Tema.sesKomutu(String(Qt.resolvedUrl("../sounds/tik.wav")).replace("file://", "")) + " # " + Date.now());
+    }
     function chime(name) {
-        if (pomodoro.sound)
-            player.connectSource("pw-play /usr/share/sounds/ocean/stereo/" + name + ".oga # " + Date.now());
+        if (pomodoro.sound && Tema.ses)
+            player.connectSource(Tema.sesKomutu(Tema.sesYolu(name)) + " # " + Date.now());
     }
 
     // Hatirlatmalar
@@ -363,7 +641,7 @@ PlasmoidItem {
             Plasmoid.configuration.pomodoro = save();
             root.syncQuiet();
         }
-        onWorkDone: life.focusDone()
+        onWorkDone: { life.focusDone(); root.progress("odak"); }
         onPhaseEnded: (finished, next, started) => root.phaseOver(finished, next, started)
         onRoundClosed: task => root.askAfterFocus(task)
     }
@@ -377,19 +655,19 @@ PlasmoidItem {
     function phaseOver(finished, next, started) {
         let title, body, buttons;
         if (next === "") {
-            title = "Tur yarıda kaldı";
-            body = "Bilgisayar uyurken süre geçti, saymadım.";
-            buttons = [{ id: "tamam", label: "Tamam" }];
+            title = Dil.t("Tur yarıda kaldı");
+            body = Dil.t("Bilgisayar uyurken süre geçti, saymadım.");
+            buttons = [{ id: "tamam", label: Dil.t("Tamam") }];
         } else if (finished === "calisma") {
-            title = "Tur bitti!";
-            body = pomodoro.name(next) + " zamanı: " + pomodoro.minutesOf(next) + " dk" + (started ? " (başladı)" : "") + ".";
-            buttons = started ? [{ id: "tamam", label: "Tamam" }, { id: "atla", label: "Molayı atla" }]
-                              : [{ id: "basla", label: "Molayı başlat" }, { id: "bitir", label: "Bitir" }];
+            title = Dil.t("Tur bitti!");
+            body = pomodoro.name(next) + Dil.t(" zamanı: ") + pomodoro.minutesOf(next) + Dil.t(" dk") + (started ? Dil.t(" (başladı)") : "") + ".";
+            buttons = started ? [{ id: "tamam", label: Dil.t("Tamam") }, { id: "atla", label: Dil.t("Molayı atla") }]
+                              : [{ id: "basla", label: Dil.t("Molayı başlat") }, { id: "bitir", label: Dil.t("Bitir") }];
         } else {
-            title = "Mola bitti!";
-            body = started ? "Yeni tur başladı, hadi bakalım." : "Hazır olunca yeni tura başlayalım.";
-            buttons = started ? [{ id: "tamam", label: "Tamam" }]
-                              : [{ id: "basla", label: "Tura başla" }, { id: "bitir", label: "Bitir" }];
+            title = Dil.t("Mola bitti!");
+            body = started ? Dil.t("Yeni tur başladı, hadi bakalım.") : Dil.t("Hazır olunca yeni tura başlayalım.");
+            buttons = started ? [{ id: "tamam", label: Dil.t("Tamam") }]
+                              : [{ id: "basla", label: Dil.t("Tura başla") }, { id: "bitir", label: Dil.t("Bitir") }];
         }
         focusAlert = { title: title, body: body, buttons: buttons, passing: started };
         notify(title, body, false);
@@ -426,6 +704,30 @@ PlasmoidItem {
     property var report: null        // gosterilen ozet veya karne
     property string askTitle: ""
     property bool celebrating: false
+    // Gizli: ↑ ↑ ↓ ↓ ← → ← → B A (sohbet kutusuna yazarken)
+    readonly property var konamiKeys: [Qt.Key_Up, Qt.Key_Up, Qt.Key_Down, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right,
+                                       Qt.Key_Left, Qt.Key_Right, Qt.Key_B, Qt.Key_A]
+    property int konamiStep: 0
+    // Tus dizisi tamamlandiysa true; son "a" yazilmasin diye
+    function konami(key) {
+        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Meta].includes(key))
+            return false;
+        if (key === konamiKeys[konamiStep])
+            konamiStep++;
+        else
+            konamiStep = key === konamiKeys[0] ? 1 : 0;
+        if (konamiStep < konamiKeys.length)
+            return false;
+        konamiStep = 0;
+        celebrating = true;
+        party.interval = 10000;
+        party.restart();
+        life.tell(Dil.sozler.konami[Math.floor(Math.random() * Dil.sozler.konami.length)]);
+        if (Tema.ses)
+            player.connectSource(Tema.sesKomutu(String(Qt.resolvedUrl("../sounds/gizli.wav")).replace("file://", "")) + " # " + Date.now());
+        progress("konami");
+        return true;
+    }
     Timer {
         id: party
         onTriggered: root.celebrating = false
@@ -436,8 +738,8 @@ PlasmoidItem {
         return open.length ? { text: open[0].text, days: todoList.waitDays(open[0], root.now) } : null;
     }
     function ding(name) {
-        if (todoList.sound)
-            player.connectSource("pw-play /usr/share/sounds/ocean/stereo/" + name + ".oga # " + Date.now());
+        if (todoList.sound && Tema.ses)
+            player.connectSource(Tema.sesKomutu(Tema.sesYolu(name)) + " # " + Date.now());
     }
     Component {
         id: askMaker
@@ -449,8 +751,8 @@ PlasmoidItem {
             iconName: "checkbox"
             autoDelete: true
             actions: [
-                NotificationAction { label: "✓ Yaptım"; onActivated: root.answerNotice(ask.task, "yaptim") },
-                NotificationAction { label: "✗ Henüz değil"; onActivated: root.answerNotice(ask.task, "degil") }
+                NotificationAction { label: Dil.t("✓ Yaptım"); onActivated: root.answerNotice(ask.task, "yaptim") },
+                NotificationAction { label: Dil.t("✗ Henüz değil"); onActivated: root.answerNotice(ask.task, "degil") }
             ]
         }
     }
@@ -466,16 +768,17 @@ PlasmoidItem {
         if (focusAlert && focusAlert.passing)
             focusAlert = null;
         root.now = now;
-        announceTask(item, now, "Odak bitti! Bu iş bitti mi?");
+        announceTask(item, now, Dil.t("Odak bitti! Bu iş bitti mi?"));
     }
     function announceTask(item, now, title) {
-        const lines = Sozler.soru[todoList.tier(item, now)];
+        const lines = Dil.sozler.soru[todoList.tier(item, now)];
         askTitle = title || lines[Math.floor(Math.random() * lines.length)];
         const safe = item.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         dismiss("t" + item.id);   // ayni isin eski bildirimi birikmesin
         const notice = askMaker.createObject(root, { task: item.id, title: askTitle, text: safe });
         notices["t" + item.id] = notice;
-        notice.sendEvent();
+        if (Tema.bildirim)
+            notice.sendEvent();
         ding("message-new-instant");
     }
     function answerTask(id, choice) {
@@ -496,12 +799,37 @@ PlasmoidItem {
         if (choice === "yaptim" || todoList.asking === id)
             answerTask(id, choice);
     }
+    // Odak turu veya is bitti: sayaclari, seriyi ve basarimlari gunceller
+    // Eski basarimlarin odulleri eksikse sessizce verilir
+    function syncAchievements() {
+        for (const id of Object.keys(Tema.basarimlar))
+            life.grantAch(id);
+    }
+    Timer {
+        interval: 4000
+        running: true
+        onTriggered: root.syncAchievements()
+    }
+    function progress(kind) {
+        const earned = Tema.ilerle(kind, Date.now());
+        for (const b of earned) {
+            life.tell(Dil.f("Başarım: {ad}!", { ad: Dil.t(b.ad) }));
+            const gift = life.grantAch(b.id);
+            if (gift)
+                life.tell(Dil.sozler.odul.replace("{odul}", gift));
+            celebrating = true;
+            party.interval = 8000;
+            party.restart();
+            chime("completion-success");
+        }
+    }
     function taskFinished(text, cleared) {
         const now = Date.now();
+        progress("is");
         life.taskDone(now, text);
         if (cleared) {
             life.listCleared(now, todoList.doneOn(now), Math.random());
-            life.tell(Sozler.kutlama[Math.floor(Math.random() * Sozler.kutlama.length)]);
+            life.tell(Dil.sozler.kutlama[Math.floor(Math.random() * Dil.sozler.kutlama.length)]);
             ding("completion-success");
         }
         celebrating = true;
@@ -524,7 +852,7 @@ PlasmoidItem {
         if (!content)
             return false;
         report = Object.assign({ day: todoList.summaryKey(now) }, content);
-        notify(content.title, "Maskotun yanında seni bekliyor.", false);
+        notify(content.title, Dil.t("Maskotun yanında seni bekliyor."), false);
         ding("message-new-instant");
         return true;
     }
@@ -582,19 +910,19 @@ PlasmoidItem {
                 tier: todoList.tier(open, root.now),
                 title: root.askTitle,
                 body: open.text,
-                buttons: [{ id: "yaptim", label: "✓ Yaptım" }, { id: "degil", label: "✗ Henüz değil" },
-                          { id: "yarin", label: "Yarın sor" }, { id: "vazgec", label: "Vazgeçtim" }]
+                buttons: [{ id: "yaptim", label: Dil.t("✓ Yaptım") }, { id: "degil", label: Dil.t("✗ Henüz değil") },
+                          { id: "yarin", label: Dil.t("Yarın sor") }, { id: "vazgec", label: Dil.t("Vazgeçtim") }]
             };
         }
         const item = ringing[0], due = agenda.dueAt(item);
         const late = root.now - due > 5 * 60000;
         return {
             reminder: item.id,
-            title: (late ? "Gecikmiş: " + Zaman.zaman(due, root.now) : "Hatırlatma")
+            title: (late ? Dil.t("Gecikmiş: ") + Dil.zaman(due, root.now) : Dil.t("Hatırlatma"))
                 + (ringing.length > 1 ? "  (+" + (ringing.length - 1) + ")" : ""),
             body: item.text,
-            buttons: [{ id: "tamam", label: "Tamam" }, { id: "10", label: "10 dk sonra" },
-                      { id: "60", label: "1 saat sonra" }]
+            buttons: [{ id: "tamam", label: Dil.t("Tamam") }, { id: "10", label: Dil.t("10 dk sonra") },
+                      { id: "60", label: Dil.t("1 saat sonra") }]
         };
     }
     function answer(choice) {
@@ -678,9 +1006,9 @@ PlasmoidItem {
 
     // Model secimi; yeniden baslatmada korunur
     readonly property var models: [
-        { key: "haiku", name: "Haiku", hint: "En hızlısı, limiti en az harcar. Tarayıcı kapalı" },
-        { key: "sonnet", name: "Sonnet", hint: "Günlük işler (varsayılan)" },
-        { key: "opus", name: "Opus", hint: "Zor işler, limiti daha hızlı harcar" }
+        { key: "haiku", name: "Haiku", hint: Dil.t("En hızlısı, limiti en az harcar. Tarayıcı kapalı") },
+        { key: "sonnet", name: "Sonnet", hint: Dil.t("Günlük işler (varsayılan)") },
+        { key: "opus", name: "Opus", hint: Dil.t("Zor işler, limiti daha hızlı harcar") }
     ]
     readonly property string model: models.some(m => m.key === Plasmoid.configuration.model)
         ? Plasmoid.configuration.model : "sonnet"
@@ -695,7 +1023,7 @@ PlasmoidItem {
     property var limits: []
     property string usageError: ""
     property double usageStamp: 0
-    readonly property string usageCommand: "$HOME/.local/bin/botanigochi-usage"
+    readonly property string usageCommand: "BOTANIAGENT_DIL=" + Tema.dil + " $HOME/.local/bin/botaniagent-usage"
 
     function level(percent) {
         return percent >= 85 ? danger : percent >= 60 ? warn : bronze;
@@ -712,12 +1040,12 @@ PlasmoidItem {
     }
     function usageDetails() {
         const lines = limits.map(l => l.ad + ": %" + l.yuzde
-            + (l.sifirlanma ? "  (sıfırlanma " + l.sifirlanma + ")" : ""));
+            + (l.sifirlanma ? Dil.t("  (sıfırlanma ") + l.sifirlanma + ")" : ""));
         if (usageStamp > 0)
-            lines.push("güncellendi " + Qt.formatDateTime(new Date(usageStamp * 1000), "HH:mm") + " · yenilemek için tıkla");
+            lines.push(Dil.t("güncellendi ") + Qt.formatDateTime(new Date(usageStamp * 1000), "HH:mm") + Dil.t(" · yenilemek için tıkla"));
         if (usageError)
             lines.push(usageError);
-        return lines.length ? lines.join("\n") : "Kullanım yükleniyor…";
+        return lines.length ? lines.join("\n") : Dil.t("Kullanım yükleniyor…");
     }
 
     P5Support.DataSource {
@@ -732,7 +1060,7 @@ PlasmoidItem {
                 root.usageStamp = result.zaman;
                 root.usageError = result.hata;
             } catch (e) {
-                root.usageError = "Kullanım betiği çalışmadı";
+                root.usageError = Dil.t("Kullanım betiği çalışmadı");
             }
         }
     }
@@ -748,7 +1076,7 @@ PlasmoidItem {
     P5Support.DataSource {
         engine: "executable"
         connectedSources: []
-        Component.onCompleted: connectSource("cat \"$HOME/.cache/botanigochi-usage.json\" 2>/dev/null")
+        Component.onCompleted: connectSource("cat \"$HOME/.cache/botaniagent-usage.json\" 2>/dev/null")
         onNewData: (source, data) => {
             disconnectSource(source);
             if (root.usageStamp > 0)
@@ -805,7 +1133,7 @@ PlasmoidItem {
         }
         chatLoaded = true;
         if (messages.count > 0 && messages.get(messages.count - 1).who === "me")
-            messages.append({ who: "error", body: "Panel yeniden başladığı için bu mesajın yanıtı yarıda kaldı." });
+            messages.append({ who: "error", body: Dil.t("Panel yeniden başladığı için bu mesajın yanıtı yarıda kaldı.") });
     }
     Connections {
         target: messages
@@ -830,7 +1158,7 @@ PlasmoidItem {
             try {
                 result = JSON.parse(data.stdout);
             } catch (e) {
-                result = { hata: "Sohbet betiği çalışmadı" };
+                result = { hata: Dil.t("Sohbet betiği çalışmadı") };
             }
             // Yapilan ve engellenen isler yanittan once listelenir
             for (const line of result.islemler || [])
@@ -872,7 +1200,7 @@ PlasmoidItem {
             const item = agenda.items.find(r => r.id === id);
             if (item) {
                 agenda.remove(id);
-                note("🗑 hatırlatma silindi: " + item.text);
+                note(Dil.t("🗑 hatırlatma silindi: ") + item.text);
             }
         }
         for (const r of result.hatirlatmalar || []) {
@@ -880,13 +1208,13 @@ PlasmoidItem {
             if (added.error)
                 fail(added.error);
             else
-                note("⏰ hatırlatma eklendi: " + Zaman.zaman(added.at, now)
-                    + (added.repeat ? " (" + Zaman.tekrarAdi(added.repeat, added.at) + ")" : "") + " · " + added.text);
+                note(Dil.t("⏰ hatırlatma eklendi: ") + Dil.zaman(added.at, now)
+                    + (added.repeat ? " (" + Dil.tekrarAdi(added.repeat, added.at, added.day) + ")" : "") + " · " + added.text);
         }
         for (const id of result.bitti || []) {
             const item = todoList.find(id);
             if (item) {
-                note("✅ bitti: " + item.text);
+                note(Dil.t("✅ bitti: ") + item.text);
                 todoList.done(id, now);
             }
         }
@@ -894,7 +1222,7 @@ PlasmoidItem {
             const item = todoList.find(id);
             if (item) {
                 todoList.remove(id);
-                note("🗑 listeden çıkarıldı: " + item.text);
+                note(Dil.t("🗑 listeden çıkarıldı: ") + item.text);
             }
         }
         for (const t of result.yapilacak || []) {
@@ -902,15 +1230,15 @@ PlasmoidItem {
             if (added.error)
                 fail(added.error);
             else
-                note("📝 listeye eklendi: " + added.text + (added.day
-                    ? " (" + Zaman.zaman(todoList.dateOf(added.day), now).replace(/ \d\d:\d\d$/, "") + ")" : ""));
+                note(Dil.t("📝 listeye eklendi: ") + added.text + (added.day
+                    ? " (" + Dil.zaman(todoList.dateOf(added.day), now).replace(/ \d\d:\d\d$/, "") + ")" : ""));
         }
         for (const line of result.ogrenilen || []) {
-            note("💬 maskot yeni söz öğrendi: " + line);
+            note(Dil.t("💬 maskot yeni söz öğrendi: ") + line);
             life.tell(line);
         }
         for (const line of result.unutulan || [])
-            note("💬 maskot şu sözü unuttu: " + line);
+            note(Dil.t("💬 maskot şu sözü unuttu: ") + line);
         for (const warning of result.uyarilar || [])
             fail(warning);
         if ((result.ogrenilen || []).length || (result.unutulan || []).length)
@@ -921,7 +1249,7 @@ PlasmoidItem {
     // Mesajla gonderilecek dosyalarin yollari
     property var attachments: []
     property string picking: ""
-    readonly property string helper: "$HOME/.local/bin/botanigochi-ek"
+    readonly property string helper: "$HOME/.local/bin/botaniagent-ek"
 
     function fileName(path) {
         return path.replace(/\/+$/, "").split("/").pop();
@@ -979,9 +1307,9 @@ PlasmoidItem {
         let shown = message;
         if (attachments.length) {
             if (!message)
-                message = "Eklediklerime bak.";
+                message = Dil.t("Eklediklerime bak.");
             shown = (shown ? shown + "\n" : "") + attachments.map(p => "📎 " + fileName(p)).join("\n");
-            message += "\n\nEkli dosyalar:\n" + attachments.join("\n");
+            message += Dil.t("\n\nEkli dosyalar:\n") + attachments.join("\n");
         }
         // Uzun aradan sonra yeni Claude konusmasi: eski konusmayi tasimak bosuna limit harcar
         const stale = session !== "" && chatStamp > 0 && Date.now() - chatStamp > 86400000;
@@ -990,11 +1318,11 @@ PlasmoidItem {
         chatStamp = Date.now();
         messages.append({ who: "me", body: shown });
         if (stale)
-            messages.append({ who: "action", body: "· uzun ara: Claude yeni bir konuşmaya başladı" });
+            messages.append({ who: "action", body: Dil.t("· uzun ara: Claude yeni bir konuşmaya başladı") });
         attachments = [];
         // Mesaj base64 ile gonderilir; kabuk tarafindan yorumlanamaz
         const id = /^[0-9a-fA-F-]{36}$/.test(session) ? session : "-";
-        pending = "$HOME/.local/bin/botanigochi-chat " + Qt.btoa(message) + " " + id + " " + model + " "
+        pending = "BOTANIAGENT_DIL=" + Tema.dil + " $HOME/.local/bin/botaniagent-chat " + Qt.btoa(message) + " " + id + " " + model + " "
             + Qt.btoa(cardInfo()) + " # " + Date.now();
         shell.connectSource(pending);
         life.care(Date.now());
@@ -1096,6 +1424,7 @@ PlasmoidItem {
         MascotScene {
             id: scene
             life: root.mascotLife
+            onSpoke: root.talkSound()
             anchors.right: parent.right
             anchors.top: pill.visible ? pill.bottom : parent.top
             anchors.topMargin: pill.visible ? 4 : 0
@@ -1113,6 +1442,7 @@ PlasmoidItem {
             thinking: root.pending !== ""
             unread: root.unread
             music: root.musicPlaying
+            artist: root.musicPlaying && nowPlaying.player && nowPlaying.player.artist ? String(nowPlaying.player.artist) : ""
             paused: root.covered
             onClicked: root.setOpen(true)
 
@@ -1160,9 +1490,23 @@ PlasmoidItem {
             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: 180 } }
             color: root.card
+            radius: Tema.kose
             border.width: 2
             border.color: drop.containsDrag ? root.cream : root.bronze
 
+            Karsilama {
+                z: 50
+                anchors.fill: parent
+                visible: root.welcome
+                life: root.mascotLife
+                warning: root.welcomeWarning
+                onFinished: {
+                    root.welcome = false;
+                    Plasmoid.configuration.karsilandi = true;
+                    root.wantKeyboard(false);
+                }
+                onInputFocus: active => root.wantKeyboard(active)
+            }
             HoverHandler { id: cardHover }
             Binding {
                 target: root
@@ -1201,7 +1545,7 @@ PlasmoidItem {
                     Text {
                         // Sohbette yer dar: maskot gorunurken ad yazilmaz
                         visible: root.pending !== "" || root.tab !== 0 || messages.count === 0
-                        text: root.pending ? "çalışıyor…" : "Claude"
+                        text: root.pending ? Dil.t("çalışıyor…") : "Claude"
                         color: root.bronze
                         font.family: root.family
                         font.pixelSize: 15
@@ -1234,7 +1578,7 @@ PlasmoidItem {
                                     required property int index
                                     spacing: 1
                                     Text {
-                                        text: (meter.index === 0 ? "5sa %" : "hafta %") + meter.modelData.yuzde
+                                        text: (meter.index === 0 ? Dil.t("5sa %") : Dil.t("hafta %")) + meter.modelData.yuzde
                                         color: meter.modelData.yuzde >= 60 ? root.level(meter.modelData.yuzde) : root.muted
                                         font.family: root.family
                                         font.pixelSize: 11
@@ -1242,7 +1586,7 @@ PlasmoidItem {
                                     Rectangle {
                                         width: parent.width
                                         height: 2
-                                        color: Qt.rgba(232 / 255, 223 / 255, 196 / 255, 0.22)
+                                        color: Qt.alpha(Tema.cream, 0.22)
                                         Rectangle {
                                             height: parent.height
                                             width: parent.width * Math.min(100, meter.modelData.yuzde) / 100
@@ -1253,7 +1597,7 @@ PlasmoidItem {
                             }
                             Text {
                                 visible: root.limits.length === 0
-                                text: root.usageError ? "kullanım ?" : "…"
+                                text: root.usageError ? Dil.t("kullanım ?") : "…"
                                 color: root.muted
                                 font.family: root.family
                                 font.pixelSize: 11
@@ -1290,12 +1634,12 @@ PlasmoidItem {
                     Action {
                         visible: root.tab === 0
                         code: 0xF0450
-                        hint: "Yeni sohbet"
+                        hint: Dil.t("Yeni sohbet")
                         onClicked: root.reset()
                     }
                     Action {
                         code: 0xF0140
-                        hint: "Kapat (Esc)"
+                        hint: Dil.t("Kapat (Esc)")
                         onClicked: root.setOpen(false)
                     }
                 }
@@ -1308,11 +1652,12 @@ PlasmoidItem {
                     Repeater {
                         // page: sekme numarasi (gorunme sirasindan bagimsiz)
                         model: [
-                            { page: 0, label: "Sohbet" + (root.unread ? " •" : "") },
-                            { page: 4, label: "Liste" + (root.mascotTodo.items.length ? " " + root.mascotTodo.items.length : "") },
-                            { page: 1, label: "Hatırlatma" + (root.mascotAgenda.items.length ? " " + root.mascotAgenda.items.length : "") },
-                            { page: 2, label: root.mascotTimer.active ? "Odak " + root.mascotTimer.clock : "Odak" },
-                            { page: 3, label: "Maskot" }
+                            { page: 0, label: Dil.t("Sohbet") + (root.unread ? " •" : "") },
+                            { page: 4, label: Dil.t("Liste") + (root.mascotTodo.items.length ? " " + root.mascotTodo.items.length : "") },
+                            { page: 1, label: Dil.t("Hatırlatma#sekme") + (root.mascotAgenda.items.length ? " " + root.mascotAgenda.items.length : "") },
+                            { page: 2, label: root.mascotTimer.active ? Dil.t("Odak ") + root.mascotTimer.clock : Dil.t("Odak") },
+                            { page: 3, label: Dil.t("Maskot") },
+                            { page: 5, label: Dil.t("Ayar") + (root.updateAvailable ? " •" : "") }
                         ]
                         delegate: MouseArea {
                             id: tabButton
@@ -1397,6 +1742,35 @@ PlasmoidItem {
                         function onBlurInput() { focusPage.blur(); }
                     }
                 }
+                AyarTab {
+                    id: settingsPage
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.tab === 5
+                    onEscaped: root.setOpen(false)
+                    onTyping: root.stillHere()
+                    onInputFocus: active => root.wantKeyboard(active)
+                    onPlay: root.chime("message-new-instant")
+                    appVersion: root.appVersion
+                    latestVersion: root.latestVersion
+                    updateAvailable: root.updateAvailable
+                    canCheck: root.repoName !== ""
+                    backupStatus: root.backupStatus
+                    importName: root.pendingImport ? root.pendingName : ""
+                    onExportRequested: root.exportBackup()
+                    onImportRequested: root.importBackup()
+                    onChatRequested: root.exportChat()
+                    onCardRequested: root.exportGarden()
+                    onImportConfirmed: root.applyImport()
+                    onImportCancelled: root.cancelImport()
+                    onCheckRequested: root.checkUpdate()
+                    onOpenRequested: root.openReleases()
+                    onBugRequested: root.reportBug()
+                    onWelcomeRequested: root.welcome = true
+                    missingText: root.missingText
+                    diagStatus: root.diagStatus
+                    onDiagRequested: root.copyDiag()
+                }
                 MascotTab {
                     id: mascotPage
                     Layout.fillWidth: true
@@ -1431,7 +1805,7 @@ PlasmoidItem {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Selam! Ne yapalım?"
+                            text: Dil.t("Selam! Ne yapalım?")
                             color: root.cream
                             font.family: root.family
                             font.pixelSize: 15
@@ -1446,14 +1820,14 @@ PlasmoidItem {
                         model: messages
                         boundsBehavior: Flickable.StopAtBounds
                         onCountChanged: Qt.callLater(positionViewAtEnd)
-                        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+                        Controls.ScrollBar.vertical: OScroll {}
 
                         delegate: Item {
                             id: entry
                             required property string who
                             required property string body
                             readonly property bool mine: who === "me"
-                            width: ListView.view.width - 8
+                            width: ListView.view.width - 16
                             height: bubble.height
 
                             Rectangle {
@@ -1461,10 +1835,10 @@ PlasmoidItem {
                                 anchors.right: entry.mine ? parent.right : undefined
                                 width: Math.min(measure.implicitWidth, entry.width * 0.9 - 16) + 16
                                 height: content.height + 12
-                                color: entry.mine ? Qt.rgba(81 / 255, 70 / 255, 47 / 255, 0.75)
-                                                  : Qt.rgba(232 / 255, 223 / 255, 196 / 255, 0.07)
+                                color: entry.mine ? Qt.alpha(Tema.panel, 0.75)
+                                                  : Qt.alpha(Tema.cream, 0.07)
                                 border.width: 1
-                                border.color: Qt.rgba(211 / 255, 174 / 255, 120 / 255, entry.mine ? 0.6 : 0.25)
+                                border.color: Qt.alpha(Tema.bronze, entry.mine ? 0.6 : 0.25)
 
                                 // Balon genisligi icin olcum
                                 Text {
@@ -1487,7 +1861,7 @@ PlasmoidItem {
                                     color: entry.who === "error" ? root.danger
                                         : entry.who === "action" ? root.muted : root.cream
                                     selectionColor: root.bronze
-                                    selectedTextColor: "#1d1b16"
+                                    selectedTextColor: Tema.ink
                                     font.family: root.family
                                     font.pixelSize: entry.who === "action" ? 11 : 13
                                 }
@@ -1509,9 +1883,9 @@ PlasmoidItem {
                             required property string modelData
                             width: fileLabel.width + 16
                             height: fileLabel.implicitHeight + 8
-                            color: Qt.rgba(81 / 255, 70 / 255, 47 / 255, 0.75)
+                            color: Qt.alpha(Tema.panel, 0.75)
                             border.width: 1
-                            border.color: Qt.rgba(211 / 255, 174 / 255, 120 / 255, 0.6)
+                            border.color: Qt.alpha(Tema.bronze, 0.6)
 
                             Text {
                                 id: fileLabel
@@ -1529,7 +1903,7 @@ PlasmoidItem {
                                 hoverEnabled: true
                                 onClicked: root.removeFile(file.modelData)
                                 Controls.ToolTip.visible: containsMouse
-                                Controls.ToolTip.text: file.modelData + "\nkaldırmak için tıkla"
+                                Controls.ToolTip.text: file.modelData + Dil.t("\nkaldırmak için tıkla")
                                 Controls.ToolTip.delay: 400
                             }
                         }
@@ -1545,14 +1919,14 @@ PlasmoidItem {
                     Layout.alignment: Qt.AlignBottom
                     Layout.bottomMargin: 4
                     code: 0xF03E2
-                    hint: "Dosya ekle (sürükleyip bırakabilirsin)"
+                    hint: Dil.t("Dosya ekle (sürükleyip bırakabilirsin)")
                     onClicked: root.pick("dosya")
                 }
                 Action {
                     Layout.alignment: Qt.AlignBottom
                     Layout.bottomMargin: 4
                     code: 0xF0E51
-                    hint: "Ekran görüntüsü ekle\nsağ tık: 5 saniye sonra"
+                    hint: Dil.t("Ekran görüntüsü ekle\nsağ tık: 5 saniye sonra")
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: mouse => root.pick(mouse.button === Qt.RightButton ? "ekran 5" : "ekran")
                 }
@@ -1561,7 +1935,7 @@ PlasmoidItem {
                     Layout.alignment: Qt.AlignBottom
                     Layout.bottomMargin: 4
                     code: 0xF0192
-                    hint: "Panodakini ekle (Ctrl+V)"
+                    hint: Dil.t("Panodakini ekle (Ctrl+V)")
                     onClicked: root.pick("pano")
                 }
 
@@ -1570,14 +1944,14 @@ PlasmoidItem {
                     implicitHeight: Math.min(input.implicitHeight + 14, 90)
                     color: Qt.rgba(0, 0, 0, 0.3)
                     border.width: 1
-                    border.color: input.activeFocus ? root.bronze : Qt.rgba(211 / 255, 174 / 255, 120 / 255, 0.4)
+                    border.color: input.activeFocus ? root.bronze : Qt.alpha(Tema.bronze, 0.4)
                     clip: true
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 8
                         visible: input.text === "" && input.preeditText === ""
-                        text: "Bir şey yaz, Enter'a bas"
+                        text: Dil.t("Bir şey yaz, Enter'a bas")
                         color: root.muted
                         font.family: root.family
                         font.pixelSize: 13
@@ -1592,7 +1966,7 @@ PlasmoidItem {
                         textFormat: TextEdit.PlainText
                         color: root.cream
                         selectionColor: root.bronze
-                        selectedTextColor: "#1d1b16"
+                        selectedTextColor: Tema.ink
                         font.family: root.family
                         font.pixelSize: 13
                         activeFocusOnPress: true
@@ -1621,6 +1995,12 @@ PlasmoidItem {
                         }
                         // Enter gonderir, Shift+Enter yeni satir; Ctrl+V dosya ve gorsel de ekler
                         Keys.onPressed: event => {
+                            if (root.konami(event.key)) {
+                                event.accepted = true;
+                                if (/b$/i.test(text))
+                                    text = text.slice(0, -1);
+                                return;
+                            }
                             if (event.matches(StandardKey.Paste)) {
                                 event.accepted = true;
                                 root.pick("pano");

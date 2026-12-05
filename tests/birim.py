@@ -4,7 +4,7 @@ import os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 burasi = Path(__file__).parent
-Path("/tmp/botanigochi-birim").mkdir(exist_ok=True)  # testlerin ekran goruntuleri
+Path("/tmp/botaniagent-birim").mkdir(exist_ok=True)  # testlerin ekran goruntuleri
 ui = burasi.parent / "plasmoid/contents/ui"
 hata = 0
 for test in sorted((burasi / "birim").glob("tst_*.qml")):

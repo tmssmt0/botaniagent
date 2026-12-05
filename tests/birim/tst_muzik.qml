@@ -25,7 +25,7 @@ Rectangle {
         name: "muzik"; when: windowShown
         function ciz(ad, kac) {
             for (let i = 0; i < r.count; i++) for (let k = 0; k < kac; k++) r.itemAt(i).scene.tick();
-            wait(200); grabImage(base).save("/tmp/botanigochi-birim/" + ad + ".png");
+            wait(200); grabImage(base).save("/tmp/botaniagent-birim/" + ad + ".png");
         }
         function test_goruntu() {
             l.load("", new Date(2026, 10, 29, 14, 0).getTime()); l.news = []; l.growth = 60;

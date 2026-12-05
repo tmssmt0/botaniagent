@@ -30,7 +30,7 @@ Rectangle {
         readonly property double t0: new Date(2026, 10, 29, 14, 0).getTime()
         readonly property double saat: 3600000
         function an(g, s, d) { return new Date(2026, 10, g, s, d || 0).getTime(); }
-        function shot(name) { wait(200); grabImage(base).save("/tmp/botanigochi-birim/" + name + ".png"); }
+        function shot(name) { wait(200); grabImage(base).save("/tmp/botaniagent-birim/" + name + ".png"); }
         function find(item, test) { if (test(item)) return item; for (const c of item.children) { const x = find(c, test); if (x) return x; } return null; }
         function all(item, test, list) { list = list || []; if (test(item)) list.push(item); for (const c of item.children) all(c, test, list); return list; }
         function click(item) { mouseMove(item, item.width / 2, item.height / 2); mouseClick(item); }
@@ -187,10 +187,52 @@ Rectangle {
             s.forced = ""; l.worn = ["tac", "gozluk"]; l.festiveAllowed = true; s.today = new Date(2026, 11, 10).getTime(); s.forced = "dans"; shot("l6-bere");
             s.forced = ""; stage.visible = false;
             mt.now = t0; l.load(JSON.stringify({ born: t0, lastSeen: t0, garden: "01234" }), t0); mt.visible = true; shot("l7-maskot");
-            const takilar = all(mt, i => i.unlocked !== undefined); compare(takilar.length, 8); compare(takilar.filter(b => b.visible).length, 8); compare(takilar.filter(b => b.unlocked).length, 2);
+            const takilar = all(mt, i => i.unlocked !== undefined && i.ach === undefined); compare(takilar.length, 8); compare(takilar.filter(b => b.visible).length, 8); compare(takilar.filter(b => b.unlocked).length, 2);
             click(takilar[0]); compare(l.headItem, ""); click(takilar[0]); compare(l.headItem, "fiyonk");
             click(takilar[7]); compare(l.headItem, "fiyonk");
             mt.visible = false;
+        }
+        function test_10_kiyafet_ve_basarim_odulu() {
+            const t0 = Date.now(); l.load(JSON.stringify({ born: t0, lastSeen: t0, garden: "0" }), t0);
+            compare(l.occasion(new Date(2026, 9, 25, 12).getTime()), "cadi"); compare(l.occasion(new Date(2026, 10, 1, 12).getTime()), "cadi");
+            compare(l.occasion(new Date(2026, 10, 2, 12).getTime()), ""); compare(l.occasion(new Date(2026, 11, 5, 12).getTime()), "yilbasi");
+            compare(l.occasion(new Date(2026, 9, 19, 12).getTime()), ""); l.allowFestive(false); compare(l.occasion(new Date(2026, 9, 25, 12).getTime()), ""); l.allowFestive(true);
+            compare(l.grantAch("ilk-odak"), "Odak bandı"); compare(l.grantAch("ilk-odak"), ""); compare(l.headItem, "bant");
+            compare(l.grantAch("seri-7"), "Alev tacı"); compare(l.headItem, "ates"); verify(!l.worn.includes("bant"));
+            compare(l.grantAch("yok"), "");
+            l.load(JSON.stringify({ born: t0, lastSeen: t0, garden: "0", seen: ["fiyonk", "ates", "bilinmeyen"], worn: ["ates"] }), t0);
+            compare(l.headItem, "ates"); verify(!l.seen.includes("bilinmeyen"));
+            l.load("", t0);
+        }
+        function test_11_donemsel_ve_konami() {
+            const t0 = Date.now(); l.load(JSON.stringify({ born: t0, lastSeen: t0, garden: "0", seen: ["fiyonk"] }), t0);
+            const d = (m, g) => new Date(2026, m - 1, g, 12).getTime();
+            compare(l.periodic(d(3, 19)), "kis"); compare(l.periodic(d(3, 20)), "bahar"); compare(l.periodic(d(6, 20)), "bahar");
+            compare(l.periodic(d(6, 21)), "yaz"); compare(l.periodic(d(9, 22)), "yaz"); compare(l.periodic(d(9, 23)), "sonbahar");
+            compare(l.periodic(d(10, 19)), "sonbahar"); compare(l.periodic(d(11, 1)), ""); compare(l.periodic(d(11, 2)), "sonbahar");
+            compare(l.periodic(d(12, 1)), ""); compare(l.periodic(d(1, 7)), ""); compare(l.periodic(d(1, 8)), "kis"); compare(l.periodic(d(2, 14)), "kis");
+            l.allowFestive(false); compare(l.periodic(d(7, 1)), ""); l.allowFestive(true);
+            compare(l.grantAch("konami"), "Mario şapkası + Link şapkası"); compare(l.headItem, "link"); verify(l.seen.includes("mario"));
+            l.wear("mario"); compare(l.headItem, "mario"); compare(l.grantAch("konami"), "");
+            l.load("", t0);
+        }
+        function test_12_epona() {
+            const t0 = Date.now(); l.load(JSON.stringify({ born: t0, lastSeen: t0, garden: "0" }), t0);
+            l.song = "Koji Kondo – Epona's Song"; let n = 0;
+            for (let i = 0; i < 300; i++) if (Sozler.eponaCalar.indexOf(l.greet({ music: true, artist: "Koji Kondo" }, t0 + i * 3600000 * 5)) >= 0) n++;
+            verify(n > 80, "epona tepkisi: " + n);
+            l.song = "Baska - Sarki"; n = 0;
+            for (let i = 0; i < 300; i++) if (Sozler.eponaCalar.indexOf(l.greet({ music: true, artist: "Baska" }, t0 + i * 3600000 * 5)) >= 0) n++;
+            compare(n, 0); l.song = ""; l.load("", t0);
+        }
+        function test_13_ozel_gunler() {
+            const t0 = Date.now(); l.load(JSON.stringify({ born: t0, lastSeen: t0, garden: "0" }), t0);
+            const d = (m, g) => new Date(2026, m - 1, g, 12).getTime();
+            compare(l.specialDay(d(2, 21)), "ozelZelda"); compare(l.specialDay(d(3, 14)), "ozelPi"); compare(l.specialDay(d(4, 1)), "ozelNisan");
+            compare(l.specialDay(d(5, 4)), "ozelYildiz"); compare(l.specialDay(d(6, 21)), "ozelMuzik"); compare(l.specialDay(d(6, 22)), "");
+            let n = 0;
+            for (let i = 0; i < 200; i++) if (Sozler.ozelYildiz.indexOf(l.greet({}, d(5, 4) + i * 3600000 * 24 * 365)) >= 0) n++;
+            l.load("", t0);
         }
     }
 }

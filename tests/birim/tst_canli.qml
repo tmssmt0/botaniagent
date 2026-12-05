@@ -13,7 +13,7 @@ Rectangle {
     TestCase {
         name: "canli"; when: windowShown
         readonly property double t0: new Date(2026, 10, 29, 14, 0).getTime()
-        function shot(name) { s.tick(); wait(120); grabImage(base).save("/tmp/botanigochi-birim/" + name + ".png"); }
+        function shot(name) { s.tick(); wait(120); grabImage(base).save("/tmp/botaniagent-birim/" + name + ".png"); }
         function away() { mouseMove(base, 3, 3); tryCompare(s, "hovered", false); }
         function over() { mouseMove(s, 150, 90); tryCompare(s, "hovered", true); }
         function reset() { l.load("", t0); l.news = []; l.growth = 0; l.garden = ""; }
@@ -63,7 +63,7 @@ Rectangle {
             for (let i = 0; i < 30 && l.garden === ""; i++) s.tick();
             compare(l.garden, "1"); compare(l.growth, 1); compare(l.goal, 360); verify(l.tint !== 1);
             compare(l.news.length, 2); verify(l.news[1].indexOf("Fiyonk") >= 0); compare(s.mood === "hasat", false);
-            wait(300); grabImage(base).save("/tmp/botanigochi-birim/05c.png");
+            wait(300); grabImage(base).save("/tmp/botaniagent-birim/05c.png");
             over(); compare(s.greeting, Sozler.ilkHasat); compare(l.news.length, 1); away();
         }
         function test_055_fare_ustunde_toplar() {
@@ -129,7 +129,7 @@ Rectangle {
             for (const [an, pay] of [[g + 60000, 0.5], [g + 30 * 60000, 0.25], [g + 200 * 60000, 0.2]]) {
                 const duz = new Set();
                 const d = new Date(an), saat = d.getHours(), gun = d.getDay();
-                const listeler = [Sozler.genel, Sozler.mizah, Sozler.beraber,
+                const listeler = [Sozler.genel, Sozler.mizah, Sozler.beraber, Sozler.kepler, Sozler.gybe, Sozler.gizli, Sozler.bahar, Sozler.yaz, Sozler.sonbahar, Sozler.kis, Sozler.epona, Sozler.eponaCalar, Sozler.ozelZelda, Sozler.ozelPi, Sozler.ozelNisan, Sozler.ozelYildiz, Sozler.ozelMuzik, Sozler.ozelSevgililer, Sozler.ozelKadin, Sozler.ozelDunya, Sozler.ozelCocuk, Sozler.ozelEmek, Sozler.ozelGenclik, Sozler.ozelZafer, Sozler.ozelCumhuriyet, Sozler.molaOneri, Sozler.gece3, Sozler.cadi, Sozler.yilbasi,
                     saat >= 5 && saat < 11 ? Sozler.sabah : saat >= 11 && saat < 18 ? Sozler.gunduz : saat >= 18 ? Sozler.aksam : Sozler.gece,
                     gun === 1 ? Sozler.pazartesi : gun === 5 ? Sozler.cuma : gun === 0 || gun === 6 ? Sozler.haftasonu : []];
                 for (const liste of listeler) for (const x of liste) duz.add(l.fill(x, an));
@@ -226,7 +226,16 @@ Rectangle {
             }
             console.log("toplam satir:", toplam, "uzun:", JSON.stringify(uzun));
             over(); s.greeting = "{yokluk}"; s.greeting = "Neredeydin? 14 gün oldu, çok ama çok özledim."; wait(150);
-            grabImage(base).save("/tmp/botanigochi-birim/10-uzun.png"); away();
+            grabImage(base).save("/tmp/botaniagent-birim/10-uzun.png"); away();
+        }
+        function test_11_tatil_gunleri() {
+            const gun = (a, g) => new Date(2026, a - 1, g, 12).getTime();
+            compare(l.specialDay(gun(10, 29)), "ozelCumhuriyet"); compare(l.specialDay(gun(4, 23)), "ozelCocuk"); compare(l.specialDay(gun(2, 14)), "ozelSevgililer");
+            compare(l.specialDay(gun(10, 30)), ""); compare(l.specialDay(gun(7, 15)), "");
+            for (const a of [[2, 14], [2, 21], [3, 8], [3, 14], [4, 1], [4, 22], [4, 23], [5, 1], [5, 4], [5, 19], [6, 21], [8, 30], [10, 29]]) {
+                const k = l.specialDay(gun(a[0], a[1])); verify(k !== "", a.join("/")); verify(Sozler[k] && Sozler[k].length >= 2, k);
+            }
+            verify(Sozler.molaOneri.length >= 6);
         }
     }
 }

@@ -1,0 +1,12 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backend scripts compile
+        run: python3 -m py_compile bin/botaniagent-chat bin/botaniagent-onay bin/botaniagent-tani bin/botaniagent-tasi
+      - name: Backend tests
+        run: python3 -B tests/arka_uc_dene.py
+# The QML component tests (tests/birim.py) need KDE Plasma libraries and Qt 6; run them locally.

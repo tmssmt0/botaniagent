@@ -11,9 +11,10 @@ Rectangle {
 
     implicitWidth: 204
     implicitHeight: 42
-    color: Qt.rgba(29 / 255, 27 / 255, 22 / 255, 0.82)
+    color: Qt.alpha(Tema.ink, Tema.kartOpaklik)
+    radius: Tema.kose
     border.width: 2
-    border.color: "#d3ae78"
+    border.color: Tema.bronze
 
     component Key: MouseArea {
         property int code
@@ -24,7 +25,7 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             text: String.fromCodePoint(parent.code)
-            color: parent.containsMouse ? "#e8dfc4" : "#d3ae78"
+            color: parent.containsMouse ? Tema.cream : Tema.bronze
             font.family: "FantasqueSansM Nerd Font"
             font.pixelSize: 17
         }
@@ -47,7 +48,7 @@ Rectangle {
         x: 30
         y: 2
         text: pill.timer.clock
-        color: pill.timer.running ? "#e8dfc4" : "#a69e89"
+        color: pill.timer.running ? Tema.cream : Tema.muted
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 20
     }
@@ -57,11 +58,11 @@ Rectangle {
         width: 100
         elide: Text.ElideRight
         textFormat: Text.PlainText
-        text: !pill.timer.running ? (pill.timer.waiting ? pill.timer.name(pill.timer.phase) + " hazır" : "duraklatıldı")
+        text: !pill.timer.running ? (pill.timer.waiting ? pill.timer.name(pill.timer.phase) + Dil.t(" hazır") : Dil.t("duraklatıldı"))
             : pill.timer.phase !== "calisma" ? pill.timer.name(pill.timer.phase)
             : pill.timer.task !== "" ? pill.timer.task
-            : "Odak " + (pill.timer.done + 1) + "/" + pill.timer.rounds
-        color: "#a69e89"
+            : Dil.t("Odak ") + (pill.timer.done + 1) + "/" + pill.timer.rounds
+        color: Tema.muted
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 11
     }

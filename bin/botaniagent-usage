@@ -12,10 +12,15 @@ import time
 from pathlib import Path
 
 ev = Path.home()
-onbellek = ev / ".cache" / "botanigochi-usage.json"
+EN = os.environ.get("BOTANIAGENT_DIL") == "en"
+
+
+def T(tr, en):
+    return en if EN else tr
+onbellek = ev / ".cache" / "botaniagent-usage.json"
 # Komut bir gun modele istek gonderirse bu dosya olusur ve sorgu durur.
-durdur = ev / ".cache" / "botanigochi-usage.durduruldu"
-aylar = {"Jan": "Oca", "Feb": "Şub", "Mar": "Mar", "Apr": "Nis", "May": "May", "Jun": "Haz",
+durdur = ev / ".cache" / "botaniagent-usage.durduruldu"
+aylar = {k: k for k in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")} if EN else {"Jan": "Oca", "Feb": "Şub", "Mar": "Mar", "Apr": "Nis", "May": "May", "Jun": "Haz",
          "Jul": "Tem", "Aug": "Ağu", "Sep": "Eyl", "Oct": "Eki", "Nov": "Kas", "Dec": "Ara"}
 
 
@@ -32,16 +37,16 @@ def zaman(metin):
 
 def ad(metin):
     if metin == "session":
-        return "Oturum (5 saatlik)"
+        return T("Oturum (5 saatlik)", "Session (5 hours)")
     m = re.match(r"week \((.+)\)", metin)
     if m:
-        return "Hafta (" + ("tüm modeller" if m.group(1) == "all models" else m.group(1)) + ")"
+        return T("Hafta (", "Week (") + (T("tüm modeller", "all models") if m.group(1) == "all models" else m.group(1)) + ")"
     return metin
 
 
 def sorgula():
     if durdur.exists():
-        raise RuntimeError("Sorgu güvenlik için durduruldu")
+        raise RuntimeError(T("Sorgu güvenlik için durduruldu", "The query was stopped for safety"))
     calisma = ev / "Work"
     calisma.mkdir(exist_ok=True)
     sonuc = subprocess.run(
@@ -52,16 +57,16 @@ def sorgula():
     if veri.get("num_turns", 0) or veri.get("total_cost_usd", 0):
         durdur.parent.mkdir(exist_ok=True)
         durdur.touch()
-        raise RuntimeError("Sorgu kullanım harcadı, durduruldu")
+        raise RuntimeError(T("Sorgu kullanım harcadı, durduruldu", "The query used up usage and was stopped"))
     if veri.get("is_error"):
-        raise RuntimeError("Claude Code hata verdi (giriş gerekebilir)")
+        raise RuntimeError(T("Claude Code hata verdi (giriş gerekebilir)", "Claude Code returned an error (you may need to sign in)"))
     sinirlar = [
         {"ad": ad(m.group(1)), "yuzde": int(m.group(2)), "sifirlanma": zaman(m.group(3) or "")}
         for m in re.finditer(r"(?m)^Current (.+?): (\d+)% used(?: · resets (.+))?$",
                              veri.get("result", ""))
     ]
     if not sinirlar:
-        raise RuntimeError("Kullanım bilgisi okunamadı")
+        raise RuntimeError(T("Kullanım bilgisi okunamadı", "Couldn't read usage info"))
     return {"sinirlar": sinirlar, "zaman": int(time.time()), "hata": ""}
 
 
@@ -76,6 +81,6 @@ except Exception as e:  # panelde son bilinen deger ve hata gosterilir
         cikti = json.loads(onbellek.read_text())
     except (OSError, ValueError):
         cikti = {"sinirlar": [], "zaman": 0}
-    cikti["hata"] = str(e) if isinstance(e, RuntimeError) else "Claude Code'a ulaşılamadı"
+    cikti["hata"] = str(e) if isinstance(e, RuntimeError) else T("Claude Code'a ulaşılamadı", "Couldn't reach Claude Code")
 
 print(json.dumps(cikti, ensure_ascii=False))

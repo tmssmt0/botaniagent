@@ -70,7 +70,7 @@ Rectangle {
             for (let i = 0; i < seasons.count; i++) { const m = seasons.itemAt(i).scene; m.today = seasons.itemAt(i).modelData; m.frame = 3; }
             wait(150);
             for (let i = 0; i < seasons.count; i++) { seasons.itemAt(i).scene.today = seasons.itemAt(i).modelData; }
-            wait(250); grabImage(base).save("/tmp/botanigochi-birim/z1.png");
+            wait(250); grabImage(base).save("/tmp/botaniagent-birim/z1.png");
         }
     }
 }

@@ -1,7 +1,7 @@
 .pragma library
 
 // Maskotun hazir sozleri. Kendi sozlerin icin bu dosyaya dokunma:
-// ~/.config/botanigochi/sozler.txt (her satir bir soz) yeter.
+// ~/.config/botaniagent/sozler.txt (her satir bir soz) yeter.
 // {sahip} kullanicinin adi (bos ise "dostum"), {gun} birlikte kacinci gun, {sure} toplam sure, {oturum} bugunku oturum, {cicek} toplanan cicek,
 // {kalan} siradaki cicege kalan sure, {yokluk} gorusulmeyen gun, {isim} maskotun adi,
 // {sayac} odak sayaci, {pil} pil yuzdesi, {siradaki} en yakin hatirlatma. Satirlar kisa tutulmali.
@@ -20,6 +20,169 @@ var genel = [
     "Bir esneme molası? Ben başlıyorum.",
     "Sırtını dikleştir. Benim sırtım yok.",
     "Omuzlarını indir, kulağına değmesin."
+];
+
+// Kepler: sanal grup, kucuk bir sakin yumurta. Nadir cikar.
+var kepler = [
+    "Kepler, Türkiye'nin ilk sanal gruplarından. Gezegenleri bile var.",
+    "Hipnoz'u açsana. Elektronik alt-rock, sekiz parça, bir de bonus.",
+    "Kepler gezegeninden geldiler: duygusuzdular. Sonra dünyayı gördüler.",
+    "Vivid her duyguyu zirvede yaşar. Slackboner ise her şeyden kaçar. Hangisisin?",
+    "Hipnoz: farkındalık ile teslimiyet arasındaki ince çizgi.",
+    "Bu arada Kepler diye bir grup var, duydun mu?"
+]
+
+// Godspeed You! Black Emperor gondermeleri (gercek hikayeler, sarki sozu yok). Nadir cikar.
+var gybe = [
+    "We are trapped in the belly of this horrible machine, and the machine is bleeding to death.",
+"They don't sleep anymore on the beach...",
+"She dreamt she was a bulldozer, she dreamt she was alone in a empty field.",
+"Hope is a hammer, you can build and destroy things out of it.",
+"We all must go to the hardware store and buy a hammer. All of us.and bring these buildings down brick by brick"
+
+];
+
+// Sevilen sanatci calarken. keplerCalar: Kepler (sanal grup); sevilenCalar: ayardan eklenen herhangi biri.
+var keplerCalar = [
+    "Bu bizim grup!",
+    "Kepler çalıyor. Bahçe de dinliyor, ben de.",
+    "Vivid mi, Slackboner mı? Bugün hangisiyiz?",
+    "Gezegen Kepler'den dünyaya bir selam: gerçek bir an.",
+    "Kepler açıkken dans etmemek mümkün değil.",
+    "Duyguyu yeni öğrenen bir gezegenin sesi bu.",
+    "Elektronik alt-rock, biraz da hipnoz. Gözlerini kapatma, ben bakarım.",
+    "Slackboner olsam bunu yüksek sesle dinler, sonra bir şey olmamış gibi davranırdım.",
+    "Vivid bu parçada kesin ağlıyor. Ya da dans ediyor. Aynı şey.",
+    "Kepler çalarken ekran ışığı bile daha elektronik görünüyor.",
+    "Sanal grup, gerçek kulaklık. Çalmaya devam.",
+    "Gezegen Kepler dünyaya yaklaşıyor. Hafif bir sallanma başlasın.",
+    "Bu bizim grup! Şimdi sessiz kalmak yok."
+]
+var sevilenCalar = [
+    "{sanatci} çalıyor. Zevkine hayranım.",
+    "{sanatci}! Tam sana göre.",
+    "Sevdiğin birini çalıyorsun: {sanatci}. Ben de eşlik ediyorum.",
+    "{sanatci} çalarken her şey biraz daha güzel."
+];
+
+// Gizli tus dizisi (Konami kodu)
+var konami = [
+    "↑↑↓↓←→←→BA! Otuz can kazandın. Ne işe yarar bilmiyorum.",
+    "Konami kodunu bilen biriyle çalışıyorum. Saygılar.",
+    "Gizli bölüm açıldı: aslında hiçbir şey. Ama kutlayalım."
+];
+
+// Dogum gunu (ayardan girilir)
+var dogumGunu = [
+    "İyi ki doğdun {sahip}! Bugün bahçe senin.",
+    "Doğum günün kutlu olsun {sahip}! Pasta yok ama içtenliğim var.",
+    "Bugün senin günün. Bir çiçek de benden.",
+    "{sahip}, yaş alıyorsun ama bir tık bile eskimiyorsun."
+];
+
+// Cadilar Bayrami (20 Ekim - 1 Kasim)
+var cadi = [
+    "Cadı şapkamı taktım. Çok yakıştı, kabul et.",
+    "Bu hafta bahçede hayaletler dolaşıyor. Korkma, çoğu sadece yaprak.",
+    "Şeker mi şaka mı? Ben ikisinden de varım.",
+    "Süpürgem yok ama çok iyi zıplarım.",
+    "Balkabağı gibi parlıyorum. Işıklar da bu yüzden.",
+    "Gece daha erken karardı. Ben de daha cadıyım."
+];
+
+var bahar = [
+    "Başımda çiçek tacı var. Bahar bana yakışıyor.",
+    "Hava ısınıyor, her şey uyanıyor. Ben de.",
+    "Bahar bana yakışıyor, kabul et.",
+    "Yağmur kokusu var. Piksel olsam da hissediyorum.",
+    "Bahar geldi. Polenler de, hapşırma kısmı sana kalsın.",
+    "Çiçek açmak için en iyi mevsim. Bahçeye bak."
+];
+
+var yaz = [
+    "Hasır şapkamı taktım. Plaja gidiyorum, masaüstü plajı.",
+    "Sıcak mı? Ben pikselim, terlemem. Sen su iç.",
+    "Yaz geldi. Güneş gözlüğü bile yetmiyor.",
+    "Dondurma yok ama içim serin."
+];
+
+var sonbahar = [
+    "Yapraklar döküldü, ben de ağır ağır sararıyorum.",
+    "Sonbahar: ceket zamanı, çay zamanı.",
+    "Şapkama bir yaprak kondu. Bırakıyorum.",
+    "Hava serinledi. Ben de biraz yumuşadım.",
+    "Sıcak bir şey iç. Ben de içerim, hayalen.",
+    "Günler kısaldı. Ekran ışığı daha değerli."
+];
+
+var gizli = [
+    "Sohbet kutusunda gizli bir tuş kombosu var. Eski oyuncular bilir.",
+    "Bir ipucu: sohbet kutusuna bazı tuşlar sırayla basılınca bir şey olur.",
+    "Sohbet kutusunun gizli bir sırrı var. Söylemem."
+];
+
+var kis = [
+    "Atkım yok ama bere takıyorum. Sıcacığım.",
+    "Soğuk basınca masaüstü bile üşüyor.",
+    "Kış: battaniye zamanı. Sen de sar kendini.",
+    "Sıcak bir şey iç. Ben de içerim, hayalen.",
+    "Kar yağmıyor ama ben beklemedeyim.",
+    "Parmak uçların üşüyorsa klavye de üşür."
+];
+
+var epona = [
+    "En sevdiğim şarkı Epona's Song. Sorma, kalbim orada.",
+    "Hiç at görmedim ama Epona's Song'u duyunca dayanamıyorum.",
+    "Biri benden favori şarkımı sorsa: Epona's Song. Kesin.",
+    "Bir gün Epona's Song'u açarsan seni affederim, her şeyi.",
+    "Küçük bir maskot için büyük bir zevkim var: Epona's Song.",
+    "Epona's Song çalarken kendimi bir çayırda sanıyorum."
+];
+
+var eponaCalar = [
+    "Epona's Song! Hiçbir şey demiyorum, sadece dinliyorum.",
+    "İşte bu! Favorim çalıyor.",
+    "Epona's Song çalıyor. Şu an her şey yolunda.",
+    "Dinle, dinle. Bu şarkıda bir at bile ağlar.",
+    "Sesi biraz aç. Lütfen. Epona's Song bu."
+];
+
+var ozelZelda = [
+    "Bugün Zelda'nın doğum günü! Epona'ya havuç.",
+    "21 Şubat: ilk Zelda çıktı. Ben o gün doğmuş gibi hissediyorum.",
+    "Altın bir kutlama günü: Hyrule'a selam.",
+    "Bugün gizli bir odayı bulmak için güzel bir gün."
+];
+
+var ozelPi = [
+    "Bugün 14 Mart, Pi günü! 3,14… gerisini unuttum, kusura bakma.",
+    "Pi günü kutlu olsun. Pasta değil, dairesel bir şey ye.",
+    "3,14: sonsuz ama sevimli."
+];
+
+var ozelNisan = [
+    "1 Nisan! Bugün söylediğim her şeye güvenme. Şaka, güven.",
+    "Bahçeye bakma, çiçeklerin hepsi gerçek değil. Şaka yaptım, hepsi gerçek.",
+    "Bugün şaka yapma günü. Ben hep yapıyorum, bugün resmî."
+];
+
+var ozelYildiz = [
+    "4 Mayıs: Güç seninle olsun.",
+    "Bugün Yıldız Savaşları günü. Işın kılıcım yok, imleç var.",
+    "Güç seninle olsun. Odak turunda da, listede de."
+];
+
+var ozelMuzik = [
+    "21 Haziran: Dünya Müzik Günü. Bir şarkı aç, bana da dinlet.",
+    "Bugün müzik günü. Dans etme bahanesi hazır.",
+    "Kulaklığı tak, sesi aç. Bugün resmen serbest."
+];
+
+var gece3 = [
+    "Saat 3. Bu saatte ya çok güzel ya çok kötü fikirler gelir.",
+    "Gece üç: dünya uyurken biz bakışıyoruz.",
+    "Hâlâ buradasın. Ben de. Sessizce.",
+    "Üç buçuk olmadan yat, derim. Ama sen bilirsin."
 ];
 
 var mizah = [
@@ -419,3 +582,48 @@ var askBahce = [
 var karneIyi = ["Bu hafta uçtun. Ben anca zıpladım.", "Karne pekiyi. Çerçeveletelim.", "Bu tempo bende yok."];
 var karneOrta = ["Fena hafta değil, devam.", "Ortanın üstü. Çiçek memnun.", "Güzel gidiyoruz, bir tık daha."];
 var karneAz = ["Sakin bir haftaydı. Olur öyle.", "Yeni hafta, temiz sayfa.", "Ben de pek bir şey yapmadım, aramızda."];
+
+var molaOneri = [
+    "Mola: bir bardak su iç, ben beklerim.",
+    "Gözlerini ekrandan ayır; uzaktaki bir şeye 20 saniye bak.",
+    "Kalk, gerin. Omuzlar kulaklardan uzaklaşsın.",
+    "Dikkat: boynun sana küsmek üzere. Bir sağa, bir sola.",
+    "Pencereye bak, mümkünse dışarıya.",
+    "Derin bir nefes al. Bir daha.",
+    "Telefonu bırak, ellerini dinlendir.",
+    "Ayağa kalk, biraz yürü. Odanın bir turu da sayılır."
+];
+
+var ozelSevgililer = [
+    "14 Şubat. Bugün bir yakınına küçük bir mesaj at.",
+    "Sevgililer Günü: ben seni zaten seviyorum, boşuna aramayın.",
+    "Bugün ister sevgilini ister kendini kutla."
+];
+var ozelKadin = [
+    "8 Mart, Dünya Kadınlar Günü. Hepsine selam.",
+    "Bugün hakkını verenlerin, hakkını arayanların günü. Selam olsun."
+];
+var ozelDunya = [
+    "22 Nisan, Dünya Günü. Gezegene bugün biraz nazik ol.",
+    "Dünya Günü: tek bir evimiz var, o da dönüyor."
+];
+var ozelCocuk = [
+    "23 Nisan! Bugün içindeki çocuğa da bayram.",
+    "Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun!"
+];
+var ozelEmek = [
+    "1 Mayıs. Emeği geçen herkese selam.",
+    "Bugün emeğin günü: bir mola hak ettin."
+];
+var ozelGenclik = [
+    "19 Mayıs. Gençlik ve Spor Bayramı kutlu olsun!",
+    "Bugün Gençlik ve Spor Bayramı. Bir yürüyüş de olur."
+];
+var ozelZafer = [
+    "30 Ağustos, Zafer Bayramı kutlu olsun!",
+    "Zafer Bayramı: bugün küçük bir zaferin de sayılır."
+];
+var ozelCumhuriyet = [
+    "29 Ekim, Cumhuriyet Bayramı kutlu olsun!",
+    "Cumhuriyet Bayramı. İyi ki varız, iyi ki buradayız."
+];

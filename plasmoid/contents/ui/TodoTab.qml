@@ -33,18 +33,18 @@ Item {
     // Isin altinda gorunen durum
     function about(item, at) {
         if (todo.future(item, at))
-            return Zaman.zaman(todo.dateOf(item.day), at).replace(/ \d\d:\d\d$/, "");
+            return Dil.zaman(todo.dateOf(item.day), at).replace(/ \d\d:\d\d$/, "");
         const parts = [];
         const days = todo.waitDays(item, at);
-        parts.push(days === 0 ? "bugün" : days + " gündür bekliyor");
+        parts.push(days === 0 ? Dil.t("bugün") : Dil.f("{n} gündür bekliyor", { n: days }));
         if (item.no > 0)
-            parts.push(item.no + " kez “henüz değil”");
+            parts.push(Dil.f("{n} kez “henüz değil”", { n: item.no }));
         return parts.join(" · ");
     }
 
     component Label: Text {
         textFormat: Text.PlainText
-        color: "#e8dfc4"
+        color: Tema.cream
         font.family: "FantasqueSansM Nerd Font"
         font.pixelSize: 12
     }
@@ -52,7 +52,7 @@ Item {
         id: act
         property string sign
         property string hint
-        property color tone: "#d3ae78"
+        property color tone: Tema.bronze
         implicitWidth: 28
         implicitHeight: 28
         hoverEnabled: true
@@ -64,7 +64,7 @@ Item {
             anchors.centerIn: parent
             text: act.sign
             font.pixelSize: 16
-            color: act.containsMouse ? act.tone : "#a69e89"
+            color: act.containsMouse ? act.tone : Tema.muted
         }
     }
 
@@ -75,7 +75,7 @@ Item {
         OField {
             id: field
             Layout.fillWidth: true
-            placeholder: "Yapılacak bir şey yaz, Enter'a bas"
+            placeholder: Dil.t("Yapılacak bir şey yaz, Enter'a bas")
             maximumLength: 100
             onAccepted: tab.submit()
             onEscaped: tab.escaped()
@@ -89,8 +89,8 @@ Item {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             font.pixelSize: 11
-            color: tab.error !== "" ? "#d78f79" : "#a69e89"
-            text: tab.error !== "" ? tab.error : "Sohbette “bugün baget alıcam” demen de yeter."
+            color: tab.error !== "" ? "#d78f79" : Tema.muted
+            text: tab.error !== "" ? tab.error : Dil.t("Sohbette “bugün baget alıcam” demen de yeter.")
         }
         Item {
             Layout.fillWidth: true
@@ -102,8 +102,8 @@ Item {
                 visible: list.count === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                color: "#a69e89"
-                text: "Liste boş.\nMaskot buraya yazdıklarını sonradan sorar."
+                color: Tema.muted
+                text: Dil.t("Liste boş.\nMaskot buraya yazdıklarını sonradan sorar.")
             }
             ListView {
                 id: list
@@ -112,24 +112,24 @@ Item {
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
                 model: tab.todo.items
-                Controls.ScrollBar.vertical: Controls.ScrollBar {}
+                Controls.ScrollBar.vertical: OScroll {}
 
                 delegate: Rectangle {
                     id: row
                     required property var modelData
-                    width: ListView.view.width - 8
+                    width: ListView.view.width - 16
                     height: Math.max(36, info.implicitHeight + 10)
-                    color: modelData.id === tab.todo.asking ? Qt.rgba(211 / 255, 174 / 255, 120 / 255, 0.25)
-                                                            : Qt.rgba(232 / 255, 223 / 255, 196 / 255, 0.07)
+                    color: modelData.id === tab.todo.asking ? Qt.alpha(Tema.bronze, 0.25)
+                                                            : Qt.alpha(Tema.cream, 0.07)
                     border.width: 1
-                    border.color: Qt.rgba(211 / 255, 174 / 255, 120 / 255, 0.3)
+                    border.color: Qt.alpha(Tema.bronze, 0.3)
 
                     Act {
                         id: tick
                         x: 2
                         anchors.verticalCenter: parent.verticalCenter
                         sign: "✓"
-                        hint: "Yaptım"
+                        hint: Dil.t("Yaptım")
                         tone: "#8fa35c"
                         onClicked: tab.todo.done(row.modelData.id, Date.now())
                     }
@@ -147,7 +147,7 @@ Item {
                             width: parent.width
                             elide: Text.ElideRight
                             font.pixelSize: 11
-                            color: "#d3ae78"
+                            color: Tema.bronze
                             text: tab.about(row.modelData, tab.now)
                         }
                     }
@@ -157,12 +157,12 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         Act {
                             sign: "◎"
-                            hint: "Buna odaklan (sayacı başlatır)"
+                            hint: Dil.t("Buna odaklan (sayacı başlatır)")
                             onClicked: tab.focusOn(row.modelData.text)
                         }
                         Act {
                             sign: "✕"
-                            hint: "Vazgeçtim, sil"
+                            hint: Dil.t("Vazgeçtim, sil")
                             tone: "#d78f79"
                             onClicked: tab.todo.remove(row.modelData.id)
                         }
@@ -171,7 +171,7 @@ Item {
             }
         }
         OSwitch {
-            label: "Maskot kendisi sorsun (7/24, 30 dk'da bir)"
+            label: Dil.t("Maskot kendisi sorsun (7/24, 30 dk'da bir)")
             checked: tab.todo.asks
             onToggled: v => {
                 tab.todo.asks = v;
@@ -181,7 +181,7 @@ Item {
             }
         }
         OSwitch {
-            label: "Sorarken ses çıkarsın"
+            label: Dil.t("Sorarken ses çıkarsın")
             checked: tab.todo.sound
             onToggled: v => {
                 tab.todo.sound = v;

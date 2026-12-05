@@ -38,12 +38,13 @@ QtObject {
         // Calarken kapanan hatirlatma yeniden calsin diye "ringing" saklanmaz
         items = sorted(ok.slice(0, limit).map(r => ({
             id: ++counter, text: r.text.slice(0, 120), at: r.at,
-            repeat: ["gunluk", "haftaici", "haftalik"].includes(r.repeat) ? r.repeat : "",
+            repeat: ["gunluk", "haftaici", "haftalik", "aylik"].includes(r.repeat) ? r.repeat : "",
+            day: r.repeat === "aylik" ? (Number.isInteger(r.day) && r.day >= 1 && r.day <= 31 ? r.day : new Date(r.at).getDate()) : 0,
             snooze: Number.isFinite(r.snooze) && r.snooze > 0 ? r.snooze : 0, ringing: false
         })));
     }
     function save() {
-        return JSON.stringify(items.map(r => ({ text: r.text, at: r.at, repeat: r.repeat, snooze: r.snooze })));
+        return JSON.stringify(items.map(r => ({ text: r.text, at: r.at, repeat: r.repeat, day: r.day || 0, snooze: r.snooze })));
     }
     function replace(list) {
         items = sorted(list);
@@ -52,28 +53,28 @@ QtObject {
 
     // Yaziyi ayristirip ekler; sonuc {error} veya eklenen kayit
     function add(input, now) {
-        const parsed = Zaman.ayristir(input, now);
+        const parsed = Dil.ayristir(input, now);
         if (parsed.error)
             return parsed;
         if (items.length >= limit)
-            return { error: "Liste dolu (" + limit + "). Birkaçını sil." };
-        const item = { id: ++counter, text: parsed.text, at: parsed.at, repeat: parsed.repeat,
+            return { error: Dil.f("Liste dolu ({n}). Birkaçını sil.", { n: limit }) };
+        const item = { id: ++counter, text: parsed.text, at: parsed.at, repeat: parsed.repeat, day: parsed.day || 0,
                        snooze: 0, ringing: false };
         replace(items.concat([item]));
         return item;
     }
     // Sohbetten gelen, zamani arka ucta dogrulanmis kayit
     function addAt(at, repeat, text, now) {
-        const kind = ["gunluk", "haftaici", "haftalik"].includes(repeat) ? repeat : "";
+        const kind = ["gunluk", "haftaici", "haftalik"].includes(repeat) ? repeat : "";   // sohbet aylik tekrar istemez
         const body = String(text || "").trim().slice(0, 120);
         // Tekrarli kayit kurala uyan ilk ileri zamana alinir
         const when = !kind ? at : (at > now && Zaman.uygun(kind, new Date(at).getDay(), new Date(at))
                                    ? at : Zaman.sonraki(kind, at, Math.max(now, at)));
         if (!body || !Number.isFinite(when) || when <= now - 60000)
-            return { error: "Hatırlatma eklenemedi: zaman geçmiş veya metin boş" };
+            return { error: Dil.t("Hatırlatma eklenemedi: zaman geçmiş veya metin boş") };
         if (items.length >= limit)
-            return { error: "Liste dolu (" + limit + "). Birkaçını sil." };
-        const item = { id: ++counter, text: body, at: when, repeat: kind, snooze: 0, ringing: false };
+            return { error: Dil.f("Liste dolu ({n}). Birkaçını sil.", { n: limit }) };
+        const item = { id: ++counter, text: body, at: when, repeat: kind, day: 0, snooze: 0, ringing: false };
         replace(items.concat([item]));
         return item;
     }
@@ -104,7 +105,7 @@ QtObject {
             remove(id);
             return;
         }
-        const next = Zaman.sonraki(item.repeat, item.at, Math.max(now, item.at));
+        const next = Zaman.sonraki(item.repeat, item.at, Math.max(now, item.at), item.day || 0);
         replace(items.map(r => r.id === id ? Object.assign({}, r, { at: next, snooze: 0, ringing: false }) : r));
     }
     function snooze(id, minutes, now) {
@@ -114,6 +115,6 @@ QtObject {
     // Maskotun soz arasinda andigi en yakin hatirlatma
     function nextText(now) {
         const item = items.find(r => !r.ringing && dueAt(r) > now);
-        return item ? Zaman.zaman(dueAt(item), now) + " " + item.text : "";
+        return item ? Dil.zaman(dueAt(item), now) + " " + item.text : "";
     }
 }

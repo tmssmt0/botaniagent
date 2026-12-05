@@ -83,11 +83,11 @@ QtObject {
     function add(text, now, day) {
         const body = String(text || "").replace(/\s+/g, " ").trim().slice(0, 100);
         if (!body)
-            return { error: "Ne yapılacak?" };
+            return { error: Dil.t("Ne yapılacak?") };
         if (items.some(i => plain(i.text) === plain(body)))
-            return { error: "Bu iş zaten listede: " + body };
+            return { error: Dil.t("Bu iş zaten listede: ") + body };
         if (items.length >= limit)
-            return { error: "Liste dolu (" + limit + "). Birkaçını bitir veya sil." };
+            return { error: Dil.f("Liste dolu ({n}). Birkaçını bitir veya sil.", { n: limit }) };
         const later = /^\d{4}-\d{2}-\d{2}$/.test(day || "") && day > dayKey(now) ? day : "";
         const item = { id: ++counter, text: body, added: now, day: later,
                        ask: later ? atHour(dateOf(later), 0, 10) : now + gap, no: 0 };

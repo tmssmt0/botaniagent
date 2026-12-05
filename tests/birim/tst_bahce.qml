@@ -31,7 +31,7 @@ Rectangle {
     TestCase {
         name: "bahce"; when: windowShown
         readonly property double t0: new Date(2026, 10, 29, 14, 0).getTime()
-        function shot(ad) { s.tick(); wait(200); grabImage(base).save("/tmp/botanigochi-birim/" + ad + ".png"); }
+        function shot(ad) { s.tick(); wait(200); grabImage(base).save("/tmp/botaniagent-birim/" + ad + ".png"); }
         function all(o, f, list) { list = list || []; for (const c of o.children) { if (f(c)) list.push(c); all(c, f, list); } return list; }
         function click(o) { mouseMove(o, o.width / 2, o.height / 2); mouseClick(o, o.width / 2, o.height / 2); }
         function fresh() { l.load("", t0); l.news = []; l.festiveAllowed = false; }
@@ -95,9 +95,9 @@ Rectangle {
             const buton = all(mt, i => i.label !== undefined && String(i.label).startsWith("Çiçek albümü"))[0]; verify(!!buton); shot("o2-sekme");
             click(buton); compare(mt.album, true); shot("o3-album");
             const album = all(mt, i => i.order !== undefined)[0]; compare(album.order.length, 31); compare(album.order[0], 30);
-            compare(album.page, 0); compare(album.entries.length, 42);
+            compare(album.page, 0); compare(album.entries.length, 43);
             compare(album.entries.filter(e => e.type && e.at.length).length, album.foundCount);
-            compare(album.entries.reduce((n, e) => n + (e.at ? e.at.length : 0), 0), 31); verify(album.foundCount > 0 && album.foundCount < 37);
+            compare(album.entries.reduce((n, e) => n + (e.at ? e.at.length : 0), 0), 31); verify(album.foundCount > 0 && album.foundCount < 38);
             const acik = album.entries.find(e => e.type && e.at.length);
             album.openId = acik.type.id; wait(100); const ans = all(album, i => i.positionViewAtEnd !== undefined)[0];
             ans.positionViewAtIndex(album.entries.indexOf(acik), 0); shot("o3b-ayrinti");
@@ -107,7 +107,7 @@ Rectangle {
             const liste = all(album, i => i.positionViewAtEnd !== undefined)[1]; liste.positionViewAtEnd(); shot("o4-album-son"); verify(liste.contentHeight > liste.height);
             click(all(album, i => i.label === "‹ Geri")[0]); compare(mt.album, false);
             mt.album = true; stage.visible = false; compare(mt.album, false); stage.visible = true;
-            s.forced = ""; l.growth = 360; s.begin("bekle"); compare(s.mood, "hasat"); for (let i = 0; i < 18; i++) s.tick(); wait(150); grabImage(base).save("/tmp/botanigochi-birim/o5-hasat.png");
+            s.forced = ""; l.growth = 360; s.begin("bekle"); compare(s.mood, "hasat"); for (let i = 0; i < 18; i++) s.tick(); wait(150); grabImage(base).save("/tmp/botaniagent-birim/o5-hasat.png");
         }
     }
 }

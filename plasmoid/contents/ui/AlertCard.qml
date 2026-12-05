@@ -10,9 +10,9 @@ Rectangle {
 
     implicitWidth: 300
     implicitHeight: content.height + 18
-    color: "#e8dfc4"
+    color: Tema.cream
     border.width: 2
-    border.color: "#1d1b16"
+    border.color: Tema.ink
 
     // Alttaki ogelere tiklama gecmesin
     MouseArea { anchors.fill: parent }
@@ -47,7 +47,7 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 4
             elide: Text.ElideRight
-            color: "#1d1b16"
+            color: Tema.ink
             font.family: "FantasqueSansM Nerd Font"
             font.pixelSize: 15
         }

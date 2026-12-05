@@ -19,6 +19,12 @@
         <entry name="todos" type="String">
             <default></default>
         </entry>
+        <entry name="gorunum" type="String">
+            <default></default>
+        </entry>
+        <entry name="karsilandi" type="Bool">
+            <default>false</default>
+        </entry>
         <entry name="chat" type="String">
             <default></default>
         </entry>

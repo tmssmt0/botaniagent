@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Maskotun ihtiyac duydugu araclarin kontrolu ve hata bildirimi icin tani raporu.
+
+kontrol            : {"eksik": ["arac", ...]} yazar (yalnizca eksik olanlar).
+rapor <surum> <dil>: kisisel bilgi icermeyen kisa raporu (son hatalar dahil) panoya kopyalar; {"durum", "metin"} yazar.
+deneme             : kurulumu gercekten calistirarak dener, terminale okunur sonuc yazar.
+"""
+import re
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+
+ARACLAR = ["claude", "python3", "kdialog", "pw-play", "pactl", "curl", "xdg-open", "busctl"]
+
+
+def var(ad):
+    return shutil.which(ad) is not None
+
+
+def calistir(*komut):
+    try:
+        cikti = subprocess.run(komut, capture_output=True, text=True, timeout=5)
+        satirlar = (cikti.stdout or cikti.stderr).strip().splitlines()
+        return satirlar[0][:80] if satirlar else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def dagitim():
+    try:
+        for satir in open("/etc/os-release", encoding="utf-8"):
+            if satir.startswith("PRETTY_NAME="):
+                return satir.split("=", 1)[1].strip().strip('"')[:60]
+    except OSError:
+        pass
+    return platform.system()
+
+
+def temizle(satir, ev=None, kullanici=None):
+    """Gunluk satirindan kisisel bilgiyi (ev klasoru, kullanici adi) siler ve kisaltir."""
+    ev = ev or os.path.expanduser("~")
+    kullanici = kullanici or os.environ.get("USER", "")
+    satir = re.sub(r"^\S+\s+\S+\s+\S+\s+", "", satir) if re.match(r"^[A-Z][a-z]{2} +\d", satir) else satir
+    satir = satir.replace(ev, "~")
+    if len(kullanici) > 2:
+        satir = satir.replace(kullanici, "kullanici")
+    return satir.strip()[:200]
+
+
+HATA_DESEN = re.compile(r"TypeError|ReferenceError|SyntaxError|Error:|is not defined|Unable to|Cannot|failed", re.I)
+
+
+def son_hatalar(adet=10):
+    try:
+        cikti = subprocess.run(["journalctl", "--user", "-b", "--no-pager", "-o", "cat", "-n", "4000"],
+                               capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    secilen = [temizle(s) for s in cikti.splitlines() if "botaniagent" in s.lower() and HATA_DESEN.search(s)]
+    return list(dict.fromkeys(secilen))[-adet:]
+
+
+def rapor(surum, dil):
+    satirlar = [
+        "Botaniagent " + surum[:20] + " (" + dil[:5] + ")",
+        "Dağıtım: " + dagitim(),
+        "Çekirdek: " + platform.release()[:40],
+        "Plasma: " + (calistir("plasmashell", "--version") or "bilinmiyor"),
+        "Oturum: " + os.environ.get("XDG_SESSION_TYPE", "bilinmiyor")[:20],
+        "Araçlar:",
+    ]
+    for ad in ARACLAR:
+        satirlar.append("  " + ad + ": " + ("var" if var(ad) else "YOK"))
+    satirlar.append("Claude: " + (calistir("claude", "--version") or "bulunamadı"))
+    hatalar = son_hatalar()
+    satirlar.append("Son hatalar: " + ("yok" if not hatalar else ""))
+    satirlar.extend("  " + h for h in hatalar)
+    return "\n".join(satirlar)
+
+
+def panoya(metin):
+    for komut in (["wl-copy"], ["xclip", "-selection", "clipboard"]):
+        if var(komut[0]):
+            try:
+                subprocess.run(komut, input=metin, text=True, timeout=5, check=True)
+                return True
+            except (OSError, subprocess.SubprocessError):
+                pass
+    if var("qdbus6"):
+        try:
+            subprocess.run(["qdbus6", "org.kde.klipper", "/klipper", "org.kde.klipper.klipper.setClipboardContents", metin],
+                           capture_output=True, timeout=5, check=True)
+            return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return False
+
+
+def basarili(*komut):
+    try:
+        return subprocess.run(komut, capture_output=True, timeout=8).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def veri_yazilabilir():
+    klasor = os.path.expanduser("~/.local/share/botaniagent")
+    try:
+        os.makedirs(klasor, exist_ok=True)
+        return os.access(klasor, os.W_OK)
+    except OSError:
+        return False
+
+
+def deneme():
+    """(tamam, aciklama, cozum) uclulerini dondurur."""
+    s = [
+        (veri_yazilabilir(), "Veri klasörü yazılabiliyor", "~/.local/share altına yazma iznini kontrol et"),
+        (bool(calistir("claude", "--version")), "claude komutu yanıt veriyor (" + (calistir("claude", "--version") or "-") + ")",
+         "Claude Code'u kur ve bir kez terminalde giriş yap"),
+        (basarili("python3", "-c", "import json"), "python3 çalışıyor", "python3 kur"),
+        (var("pw-play") and basarili("pactl", "info"), "Ses sistemi çalışıyor (pw-play + pactl info)", "pipewire-pulse ve pipewire-audio kur/başlat"),
+        (basarili("pactl", "list", "short", "sinks"), "Ses çıkışları listelenebiliyor (dans algılama)", "pactl (pulseaudio-utils) kur"),
+        (var("kdialog") and basarili("kdialog", "--version"), "kdialog çalışıyor (yedek / dosya seçme)", "kdialog kur"),
+        (basarili("busctl", "--user", "status", "org.freedesktop.Notifications"), "Bildirim servisi çalışıyor", "Plasma bildirim servisi çalışmıyor"),
+        (any(var(a) for a in ("wl-copy", "xclip", "qdbus6")), "Panoya kopyalama aracı var", "wl-clipboard veya xclip kur"),
+        (var("xdg-open"), "xdg-open var (bağlantı açma)", "xdg-utils kur"),
+        (var("curl"), "curl var (sürüm denetimi)", "curl kur"),
+    ]
+    return s
+
+
+def main():
+    komut = sys.argv[1] if len(sys.argv) > 1 else ""
+    if komut == "kontrol":
+        print(json.dumps({"eksik": [a for a in ARACLAR if not var(a)]}))
+    elif komut == "rapor":
+        metin = rapor(sys.argv[2] if len(sys.argv) > 2 else "?", sys.argv[3] if len(sys.argv) > 3 else "?")
+        print(json.dumps({"durum": "tamam" if panoya(metin) else "kopyalanamadi", "metin": metin}, ensure_ascii=False))
+    elif komut == "deneme":
+        sonuc = deneme()
+        for tamam, aciklama, cozum in sonuc:
+            print(("✓ " if tamam else "✗ ") + aciklama + ("" if tamam else "  → " + cozum))
+        hatali = sum(1 for t, _, _ in sonuc if not t)
+        print("\n" + ("Hepsi tamam." if not hatali else str(hatali) + " sorun var; bu çıktıyı hata raporuna ekleyebilirsin."))
+        sys.exit(1 if hatali else 0)
+    else:
+        sys.exit("kullanim: botaniagent-tani kontrol | rapor <surum> <dil> | deneme")
+
+
+if __name__ == "__main__":
+    main()

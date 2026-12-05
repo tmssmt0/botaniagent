@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Maskotun ayar ve hafizasini tek dosyaya aktarir / dosyadan okur (tasima ve yedek).
+
+yaz <base64>  : base64 JSON'u dogrular, 'Kaydet' penceresi acar, dosyaya yazar.
+oku           : 'Ac' penceresi acar, dosyayi dogrular, icerigi yazar.
+metin <base64>: sohbet metnini (UTF-8) 'Kaydet' penceresiyle .md dosyasina yazar.
+gecici        : bahce karti icin guvenli bir gecici .png yolu uretir ({"yol": ...}).
+resim <yol>   : gecici png'yi 'Kaydet' penceresiyle kopyalar, gecici dosyayi siler.
+Her zaman tek satir JSON yazar: {"durum": "tamam"|"iptal"|"hata", ...}. Sohbet gecmisi aktarilmaz.
+"""
+import base64
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ANAHTARLAR = ("mascot", "todos", "reminders", "pomodoro", "gorunum")
+EN_FAZLA = 1_000_000
+
+
+def cik(**veri):
+    print(json.dumps(veri, ensure_ascii=False))
+    sys.exit(0)
+
+
+def dogrula(ham):
+    """Gecerli yedek icerigi (sozluk) dondurur; degilse ValueError."""
+    veri = json.loads(ham)
+    if not isinstance(veri, dict) or veri.get("surum") != 1:
+        raise ValueError("bu bir yedek dosyasi degil")
+    temiz = {"surum": 1, "tarih": str(veri.get("tarih", ""))[:40]}
+    for ad in ANAHTARLAR:
+        metin = veri.get(ad, "")
+        if not isinstance(metin, str):
+            raise ValueError(ad + " metin olmali")
+        if metin:
+            icerik = json.loads(metin)          # her kayit kendi icinde JSON
+            if ad == "mascot" and not (isinstance(icerik, dict) and isinstance(icerik.get("garden"), str)
+                                       and isinstance(icerik.get("minutes"), int)):
+                raise ValueError("maskot kaydi bozuk")
+        temiz[ad] = metin
+    if not temiz["mascot"]:
+        raise ValueError("maskot kaydi yok")
+    return temiz
+
+
+def gecici_klasor():
+    return os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+
+
+def yeni_dosya(ad, uzanti):
+    """Yalnizca kullanicinin okuyup yazabildigi (0600) benzersiz dosya acar."""
+    kimlik, yol = tempfile.mkstemp(prefix=ad, suffix=uzanti, dir=gecici_klasor())
+    os.close(kimlik)
+    return Path(yol)
+
+
+def pencere(*arg):
+    sonuc = subprocess.run(["kdialog", *arg], capture_output=True, text=True)
+    return sonuc.stdout.strip() if sonuc.returncode == 0 else ""
+
+
+def main():
+    komut = sys.argv[1] if len(sys.argv) > 1 else ""
+    if komut == "yaz":
+        try:
+            ham = base64.b64decode(sys.argv[2], validate=True).decode("utf-8")
+            if len(ham) > EN_FAZLA:
+                raise ValueError("cok buyuk")
+            temiz = dogrula(ham)
+        except (IndexError, ValueError) as hata:
+            cik(durum="hata", neden=str(hata))
+        varsayilan = str(Path.home() / ("botaniagent-yedek-" + time.strftime("%Y-%m-%d") + ".json"))
+        yol = pencere("--getsavefilename", varsayilan, "*.json|JSON")
+        if not yol:
+            cik(durum="iptal")
+        yol = Path(yol if yol.endswith(".json") else yol + ".json")
+        try:
+            gecici = yol.with_suffix(".yeni")
+            gecici.write_text(json.dumps(temiz, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            gecici.replace(yol)
+        except OSError as hata:
+            cik(durum="hata", neden=str(hata))
+        cik(durum="tamam", dosya=str(yol))
+    elif komut == "metin":
+        try:
+            ham = base64.b64decode(sys.argv[2], validate=True).decode("utf-8")
+            if len(ham) > EN_FAZLA:
+                raise ValueError("cok buyuk")
+        except (IndexError, ValueError) as hata:
+            cik(durum="hata", neden=str(hata))
+        yol = pencere("--getsavefilename", str(Path.home() / ("botaniagent-sohbet-" + time.strftime("%Y-%m-%d") + ".md")), "*.md|Markdown")
+        if not yol:
+            cik(durum="iptal")
+        yol = Path(yol if yol.endswith(".md") else yol + ".md")
+        try:
+            gecici = yol.with_suffix(".yeni")
+            gecici.write_text(ham, encoding="utf-8")
+            gecici.replace(yol)
+        except OSError as hata:
+            cik(durum="hata", neden=str(hata))
+        cik(durum="tamam", dosya=str(yol))
+    elif komut == "gecici":
+        try:
+            cik(durum="tamam", yol=str(yeni_dosya("botaniagent-bahce-", ".png")))
+        except OSError as hata:
+            cik(durum="hata", neden=str(hata))
+    elif komut == "resim":
+        kaynak = None
+        try:
+            kaynak = Path(sys.argv[2]).resolve()
+            if kaynak.parent != Path(gecici_klasor()).resolve() or not kaynak.name.startswith("botaniagent-bahce-") or kaynak.suffix != ".png":
+                kaynak = None
+                raise ValueError("gecersiz yol")
+            if kaynak.stat().st_size > 5_000_000 or kaynak.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+                raise ValueError("resim gecersiz")
+        except (IndexError, OSError, ValueError) as hata:
+            if kaynak:
+                kaynak.unlink(missing_ok=True)
+            cik(durum="hata", neden=str(hata))
+        try:
+            yol = pencere("--getsavefilename", str(Path.home() / ("botaniagent-bahce-" + time.strftime("%Y-%m-%d") + ".png")), "*.png|PNG")
+            if not yol:
+                cik(durum="iptal")
+            yol = Path(yol if yol.endswith(".png") else yol + ".png")
+            gecici = yol.with_suffix(".yeni")
+            gecici.write_bytes(kaynak.read_bytes())
+            gecici.replace(yol)
+        except OSError as hata:
+            cik(durum="hata", neden=str(hata))
+        finally:
+            kaynak.unlink(missing_ok=True)
+        cik(durum="tamam", dosya=str(yol))
+    elif komut == "oku":
+        yol = pencere("--getopenfilename", str(Path.home()), "*.json|JSON")
+        if not yol:
+            cik(durum="iptal")
+        try:
+            yol = Path(yol)
+            if yol.stat().st_size > EN_FAZLA:
+                raise ValueError("dosya cok buyuk")
+            temiz = dogrula(yol.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as hata:
+            cik(durum="hata", neden=str(hata))
+        cik(durum="tamam", dosya=yol.name, veri=temiz)
+    else:
+        sys.exit("kullanim: botaniagent-tasi yaz <base64> | oku | metin <base64> | gecici | resim <yol>")
+
+
+if __name__ == "__main__":
+    main()

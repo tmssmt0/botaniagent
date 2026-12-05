@@ -1,5 +1,4 @@
 import QtQuick
-import "sozler.js" as Sozler
 import "cicek.js" as Cicek
 import "turler.js" as Turler
 
@@ -46,15 +45,40 @@ QtObject {
 
     // Cicek sayisi arttikca acilir; ayni yere (slot) tek odul takilir
     readonly property var rewards: [
-        { id: "fiyonk", name: "Fiyonk", slot: "bas", need: 1 },
-        { id: "gozluk", name: "Gözlük", slot: "yuz", need: 5 },
-        { id: "atki", name: "Atkı", slot: "boyun", need: 12 },
-        { id: "sapka", name: "Şapka", slot: "bas", need: 20 },
-        { id: "tac", name: "Taç", slot: "bas", need: 30 },
-        { id: "gunes", name: "Güneş gözlüğü", slot: "yuz", need: 45 },
-        { id: "pelerin", name: "Pelerin", slot: "sirt", need: 60 },
-        { id: "hale", name: "Hale", slot: "bas", need: 80 }
+        { id: "fiyonk", name: Dil.t("Fiyonk"), slot: "bas", need: 1 },
+        { id: "gozluk", name: Dil.t("Gözlük"), slot: "yuz", need: 5 },
+        { id: "atki", name: Dil.t("Atkı"), slot: "boyun", need: 12 },
+        { id: "sapka", name: Dil.t("Şapka"), slot: "bas", need: 20 },
+        { id: "tac", name: Dil.t("Taç"), slot: "bas", need: 30 },
+        { id: "gunes", name: Dil.t("Güneş gözlüğü"), slot: "yuz", need: 45 },
+        { id: "pelerin", name: Dil.t("Pelerin"), slot: "sirt", need: 60 },
+        { id: "hale", name: Dil.t("Hale"), slot: "bas", need: 80 }
     ]
+    // Basarimla acilan ozel oduller (cicek sayisina bagli degil)
+    readonly property var specials: [
+        { id: "bant", name: Dil.t("Odak bandı"), slot: "bas", ach: "ilk-odak" },
+        { id: "kalem", name: Dil.t("Kulak kalemi"), slot: "yan", ach: "ilk-is" },
+        { id: "yildiz", name: Dil.t("Yanak yıldızı"), slot: "yan2", ach: "seri-3" },
+        { id: "madalya", name: Dil.t("Madalya"), slot: "boyun", ach: "odak-10" },
+        { id: "papyon", name: Dil.t("Papyon"), slot: "boyun", ach: "is-50" },
+        { id: "elmas", name: Dil.t("Elmas"), slot: "yan3", ach: "odak-100" },
+        { id: "ates", name: Dil.t("Alev tacı"), slot: "bas", ach: "seri-7" },
+        { id: "mario", name: Dil.t("Mario şapkası"), slot: "bas", ach: "konami" },
+        { id: "link", name: Dil.t("Link şapkası"), slot: "bas", ach: "konami" }
+    ]
+    function itemOf(id) {
+        return rewards.find(r => r.id === id) || specials.find(r => r.id === id) || null;
+    }
+    // Basarim kazanildi: ona bagli ozel odul acilir ve takilir; yeni odul varsa adini dondurur
+    function grantAch(achId) {
+        const names = [];
+        for (const item of specials.filter(r => r.ach === achId && !seen.includes(r.id))) {
+            seen = seen.concat([item.id]);
+            wear(item.id);
+            names.push(item.name);
+        }
+        return names.join(" + ");
+    }
     // Son odulden sonra her toneEvery cicekte siradaki odule yeni bir renk acilir
     readonly property int toneEvery: 15
     readonly property var tones: [
@@ -67,7 +91,7 @@ QtObject {
     property var tone: ({})        // odulun secili rengi: {odul: renk sirasi}
     property int toneSeen: 0       // haber verilen renk sayisi
     readonly property string headItem: {
-        const item = rewards.find(r => r.slot === "bas" && worn.includes(r.id));
+        const item = rewards.concat(specials).find(r => r.slot === "bas" && worn.includes(r.id));
         return item ? item.id : "";
     }
     property string song: ""       // su an calan sarki (kaydedilmez)
@@ -86,8 +110,8 @@ QtObject {
 
     // Agac sayisi arttikca arada ugramaya baslayanlar
     readonly property var visitors: [
-        { id: "kus", name: "Kuş", trees: 1 }, { id: "salyangoz", name: "Salyangoz", trees: 2 },
-        { id: "kedi", name: "Kedi", trees: 3 }
+        { id: "kus", name: Dil.t("Kuş"), trees: 1 }, { id: "salyangoz", name: Dil.t("Salyangoz"), trees: 2 },
+        { id: "kedi", name: Dil.t("Kedi"), trees: 3 }
     ]
     readonly property var guests: visitors.filter(v => trees >= v.trees).map(v => v.id)
 
@@ -141,7 +165,7 @@ QtObject {
         focusRounds = whole(data.focusRounds, 0);
         festiveAllowed = data.festive !== false;
         learn = data.learn !== false;
-        const known = list => (Array.isArray(list) ? list : []).filter(id => rewards.some(r => r.id === id));
+        const known = list => (Array.isArray(list) ? list : []).filter(id => itemOf(id) !== null);
         seen = known(data.seen);
         worn = known(data.worn).filter(id => seen.includes(id));
         taskDay = typeof data.taskDay === "string" ? data.taskDay : "";
@@ -175,9 +199,9 @@ QtObject {
         toneSeen = Math.min(whole(data.toneSeen, 0), toneLimit);
         if (born === 0) {
             born = now;
-            tell(Sozler.tanisma);
+            tell(Dil.sozler.tanisma);
         } else if (lastSeen > 0 && dayGap(lastSeen, now) >= 2) {
-            tell(fill(pick(Sozler.donus), now, { yokluk: dayGap(lastSeen, now) }));
+            tell(fill(pick(Dil.sozler.donus), now, { yokluk: dayGap(lastSeen, now) }));
         }
         lastSeen = now;
         unlock();
@@ -204,7 +228,7 @@ QtObject {
         if (!data || !(data.minutes > minutes) || typeof data.garden !== "string")
             return false;
         load(text, now);
-        tell(Sozler.yedek);
+        tell(Dil.sozler.yedek);
         return true;
     }
 
@@ -221,8 +245,8 @@ QtObject {
     function span(total) {
         const hours = Math.floor(total / 60), rest = total % 60;
         if (hours === 0)
-            return rest + " dakika";
-        return rest === 0 || hours >= 10 ? hours + " saat" : hours + " saat " + rest + " dakika";
+            return Dil.f("{n} dakika", { n: rest });
+        return rest === 0 || hours >= 10 ? Dil.f("{n} saat", { n: hours }) : Dil.f("{h} saat {m} dakika", { h: hours, m: rest });
     }
 
     // Buyuyen cicegin tanik oldugu is; acmis cicege yazilmaz
@@ -246,9 +270,9 @@ QtObject {
         growth = Math.min(growth + 1, goal * 2 - 1);
         lastSeen = now;
         if (newDay && [7, 30, 50, 100, 200, 365, 500, 730].includes(days(now)))
-            tell(fill(Sozler.gunKutlama, now));
+            tell(fill(Dil.sozler.gunKutlama, now));
         if (minutes % 60 === 0 && [10, 50, 100, 250, 500, 1000, 2000].includes(minutes / 60))
-            tell(Sozler.saatKutlama.replace("{saat}", minutes / 60));
+            tell(Dil.sozler.saatKutlama.replace("{saat}", minutes / 60));
         changed();
     }
     // Sevmek ve sohbet etmek cicege kucuk bir destek verir; yarim saatte en fazla bir kez
@@ -276,23 +300,23 @@ QtObject {
         tint = rareNext ? colorCount + Math.floor(Math.random() * rareCount)
                         : (tint + 1 + Math.floor(Math.random() * (colorCount - 1))) % colorCount;
         rareNext = false;
-        tell(garden.length === 1 ? Sozler.ilkHasat
-             : fill(grownAs ? Sozler.tur[grownAs] : pick(Sozler.hasat), now, { tur: type.ad }));
+        tell(garden.length === 1 ? Dil.sozler.ilkHasat
+             : fill(grownAs ? Dil.sozler.tur[grownAs] : pick(Dil.sozler.hasat), now, { tur: Dil.turOf(type).ad }));
         if (garden.length % bedSize === 0) {
-            tell(Sozler.agac.replace("{agac}", trees));
+            tell(Dil.sozler.agac.replace("{agac}", trees));
             const guest = visitors.find(v => v.trees === trees);
             if (guest)
-                tell(Sozler.yeniZiyaretci.replace("{ad}", guest.name));
+                tell(Dil.sozler.yeniZiyaretci.replace("{ad}", guest.name));
         }
         unlock();
         changed();
     }
 
     function wear(id) {
-        const item = rewards.find(r => r.id === id);
+        const item = itemOf(id);
         if (!item || !seen.includes(id))
             return;
-        worn = worn.filter(w => rewards.find(r => r.id === w).slot !== item.slot).concat([id]);
+        worn = worn.filter(w => itemOf(w).slot !== item.slot).concat([id]);
         changed();
     }
     // Rengi olan odulde her tik siradaki renge gecer, renkler bitince cikarir
@@ -313,6 +337,8 @@ QtObject {
     // Odulun acik renk sayisi (kendi rengi dahil)
     function toneCount(id) {
         const i = rewards.findIndex(r => r.id === id);
+        if (i < 0)
+            return 1;
         return toneSteps > i ? Math.floor((toneSteps - 1 - i) / rewards.length) + 2 : 1;
     }
     function setTone(id, index) {
@@ -330,10 +356,10 @@ QtObject {
     function nextReward() {
         const item = rewards.find(r => garden.length < r.need);
         if (item)
-            return item.name + ", " + (item.need - garden.length) + " çiçek sonra";
+            return Dil.f("{ad}, {n} çiçek sonra", { ad: item.name, n: item.need - garden.length });
         if (toneSteps >= toneLimit)
             return "";
-        return "yeni bir renk, " + (lastNeed + (toneSteps + 1) * toneEvery - garden.length) + " çiçek sonra";
+        return Dil.f("yeni bir renk, {n} çiçek sonra", { n: lastNeed + (toneSteps + 1) * toneEvery - garden.length });
     }
     // Yeni acilan odul hemen takilir ve haber verilir
     function unlock() {
@@ -341,14 +367,14 @@ QtObject {
             if (flowers >= item.need && !seen.includes(item.id)) {
                 seen = seen.concat([item.id]);
                 wear(item.id);
-                tell(Sozler.odul.replace("{odul}", item.name));
+                tell(Dil.sozler.odul.replace("{odul}", item.name));
             }
         }
         while (toneSeen < toneSteps) {
             const item = rewards[toneSeen % rewards.length], index = Math.floor(toneSeen / rewards.length) + 1;
             toneSeen += 1;
             setTone(item.id, index);
-            tell(Sozler.renk.replace("{odul}", item.name).replace("{renk}", tones[index].name));
+            tell(Dil.sozler.renk.replace("{odul}", item.name).replace("{renk}", tones[index].name));
         }
     }
     // Biten is cicege destek olur; gunde en fazla alti kez
@@ -372,7 +398,7 @@ QtObject {
             return false;
         rareNext = true;
         rareDay = day;
-        tell(Sozler.nadir);
+        tell(Dil.sozler.nadir);
         return true;
     }
 
@@ -383,7 +409,7 @@ QtObject {
         changed();
     }
     function charged() {
-        tell(pick(Sozler.sarj));
+        tell(pick(Dil.sozler.sarj));
     }
     function rename(value) {
         name = String(value).replace(/\s+/g, " ").trim().slice(0, 20);
@@ -401,6 +427,41 @@ QtObject {
         festiveAllowed = value;
         changed();
     }
+    // Cadilar Bayrami susu 20 Ekim - 1 Kasim
+    function halloweenDay(now) {
+        const d = new Date(now);
+        return (d.getMonth() === 9 && d.getDate() >= 20) || (d.getMonth() === 10 && d.getDate() === 1);
+    }
+    // Susun adi: "yilbasi", "cadi" veya ""
+    function occasion(now) {
+        if (!festiveAllowed)
+            return "";
+        return festiveDay(now) ? "yilbasi" : halloweenDay(now) ? "cadi" : "";
+    }
+    // Mevsim: "bahar" (20 Mart - 20 Haziran), "yaz" (21 Haziran - 22 Eylul), "sonbahar" (23 Eylul - 30 Kasim, Cadilar Bayrami haric), "kis" (8 Ocak - 19 Mart)
+    function periodic(now) {
+        if (!festiveAllowed)
+            return "";
+        const d = new Date(now), m = d.getMonth(), g = d.getDate();
+        if ((m === 2 && g >= 20) || m === 3 || m === 4 || (m === 5 && g <= 20))
+            return "bahar";
+        if ((m === 5 && g >= 21) || m === 6 || m === 7 || (m === 8 && g <= 22))
+            return "yaz";
+        if ((m === 8 && g >= 23) || (m === 9 && g < 20) || (m === 10 && g >= 2))
+            return "sonbahar";
+        if ((m === 0 && g >= 8) || m === 1 || (m === 2 && g <= 19))
+            return "kis";
+        return "";
+    }
+    // Sabit ozel gunler: soz listesinin adini dondurur
+    function specialDay(now) {
+        const d = new Date(now), m = d.getMonth() + 1, g = d.getDate();
+        const days = [[2, 14, "ozelSevgililer"], [2, 21, "ozelZelda"], [3, 8, "ozelKadin"], [3, 14, "ozelPi"], [4, 1, "ozelNisan"],
+                      [4, 22, "ozelDunya"], [4, 23, "ozelCocuk"], [5, 1, "ozelEmek"], [5, 4, "ozelYildiz"], [5, 19, "ozelGenclik"],
+                      [6, 21, "ozelMuzik"], [8, 30, "ozelZafer"], [10, 29, "ozelCumhuriyet"]];
+        const hit = days.find(x => x[0] === m && x[1] === g);
+        return hit ? hit[2] : "";
+    }
     // Yilbasi susu 1 Aralik - 7 Ocak
     function festiveDay(now) {
         const d = new Date(now);
@@ -412,11 +473,13 @@ QtObject {
             .filter(line => line !== "" && !line.startsWith("#")).map(line => line.slice(0, 90)).slice(0, 500);
     }
     function dayText(at, now) {
-        const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül",
-                        "Ekim", "Kasım", "Aralık"];
+        const months = [Dil.t("Ocak"), Dil.t("Şubat"), Dil.t("Mart"), Dil.t("Nisan"), Dil.t("Mayıs"), Dil.t("Haziran"), Dil.t("Temmuz"), Dil.t("Ağustos"), Dil.t("Eylül"),
+                        Dil.t("Ekim"), Dil.t("Kasım"), Dil.t("Aralık")];
         const d = new Date(at);
-        return d.getDate() + " " + months[d.getMonth()]
-            + (d.getFullYear() !== new Date(now).getFullYear() ? " " + d.getFullYear() : "");
+        const year = d.getFullYear() !== new Date(now).getFullYear();
+        if (Dil.dil === "en")
+            return months[d.getMonth()] + " " + d.getDate() + (year ? ", " + d.getFullYear() : "");
+        return d.getDate() + " " + months[d.getMonth()] + (year ? " " + d.getFullYear() : "");
     }
     // Rengi ve buyume bicimi turun ailesini belirler
     function familyOf(color, grown) {
@@ -450,33 +513,33 @@ QtObject {
     // "12. Es Çiçeği · nota çiçeği (nadir)"
     function flowerName(index) {
         const m = memories[index];
-        return (index + 1) + ". " + species[index].ad + (m && m.k ? " · " + Cicek.turAdi[m.k] : "")
-            + (Number(garden.charAt(index)) >= colorCount ? " (nadir)" : "");
+        return (index + 1) + ". " + Dil.turOf(species[index]).ad + (m && m.k ? " · " + Dil.t(Cicek.turAdi[m.k]) : "")
+            + (Number(garden.charAt(index)) >= colorCount ? Dil.t(" (nadir)") : "");
     }
     // Bahcedeki bir cicegin ustune gelince
     function flowerText(index, now) {
         const m = memories[index];
-        const meaning = "\nAnlamı: " + species[index].anlam;
+        const meaning = Dil.t("\nAnlamı: ") + Dil.turOf(species[index]).anlam;
         if (!m)
-            return flowerName(index) + meaning + "\nHatırası kaydedilmemiş";
+            return flowerName(index) + meaning + Dil.t("\nHatırası kaydedilmemiş");
         let text = flowerName(index) + "\n" + dayText(m.t, now) + ", " + Qt.formatTime(new Date(m.t), "HH:mm") + meaning;
         if (m.s)
-            text += "\nÇalan: " + m.s;
+            text += Dil.t("\nÇalan: ") + m.s;
         if (m.p > 0)
-            text += "\n" + m.p + " odak turu birlikte";
+            text += "\n" + Dil.f("{n} odak turu birlikte", { n: m.p });
         if (m.j && m.j.length)
-            text += "\nUğraştığımız: " + m.j.slice(-2).map(j => clip(j, 30)).join(", ");
+            text += Dil.t("\nUğraştığımız: ") + m.j.slice(-2).map(j => clip(j, 30)).join(", ");
         return text;
     }
     // Bir agacin ustune gelince
     function treeText(index, now) {
         const group = memories.slice(index * bedSize, (index + 1) * bedSize).filter(m => !!m);
-        let text = (index + 1) + ". ağaç · " + bedSize + " çiçekten";
+        let text = Dil.f("{a}. ağaç · {b} çiçekten", { a: index + 1, b: bedSize });
         if (group.length) {
             const first = dayText(group[0].t, now), last = dayText(group[group.length - 1].t, now);
             text += "\n" + (first === last ? first : first + " – " + last);
         }
-        const counts = kinds.map(k => [group.filter(m => m.k === k).length, Cicek.turAdi[k]])
+        const counts = kinds.map(k => [group.filter(m => m.k === k).length, Dil.t(Cicek.turAdi[k])])
             .filter(c => c[0] > 0).map(c => c[0] + " " + c[1]);
         if (counts.length)
             text += "\n" + counts.join(", ");
@@ -500,7 +563,7 @@ QtObject {
     function fill(text, now, extra) {
         const values = Object.assign({
             gun: days(now), sure: span(minutes), oturum: span(session), cicek: flowers,
-            kalan: span(Math.max(1, goal - growth)), yokluk: 0, isim: name || "Maskot", sahip: owner || "dostum"
+            kalan: span(Math.max(1, goal - growth)), yokluk: 0, isim: name || Dil.t("Maskot"), sahip: owner || Dil.t("dostum")
         }, extra || {});
         return text.replace(/\{(\w+)\}/g, (whole, key) => key in values ? values[key] : whole);
     }
@@ -517,9 +580,9 @@ QtObject {
     }
     function whenText(at, now) {
         if (now - at < 10 * 60000)
-            return "az önce";
+            return Dil.t("az önce");
         const gap = dayGap(at, now);
-        return (gap === 0 ? "bugün" : gap === 1 ? "dün" : dayText(at, now)) + " " + Qt.formatTime(new Date(at), "HH:mm");
+        return (gap === 0 ? Dil.t("bugün") : gap === 1 ? Dil.t("dün") : dayText(at, now)) + " " + Qt.formatTime(new Date(at), "HH:mm");
     }
     // Goruldukten sonra gecen sureye gore: "yeni", "taze", "olagan"
     function stageOf(age) {
@@ -551,52 +614,52 @@ QtObject {
     }
     // Bahcedeki bir cicek hakkinda soylenebilecek her sey: turu, hatirasi ve ikisinin bagi
     function stories(index, now) {
-        const m = memories[index], color = Number(garden.charAt(index)), type = species[index];
-        const values = { no: index + 1, renk: Cicek.renkAdi[color], tur: type.ad, anlam: type.anlam };
-        let lines = type.sozler.concat(Turler.bag.anlam, m ? Sozler.ani.sade : Sozler.ani.eski);
-        lines = lines.concat(m ? Turler.bag.zaman : Turler.bag.eski);
+        const m = memories[index], color = Number(garden.charAt(index)), type = Dil.turOf(species[index]);
+        const values = { no: index + 1, renk: Dil.t(Cicek.renkAdi[color]), tur: type.ad, anlam: type.anlam };
+        let lines = type.sozler.concat(Dil.bag.anlam, m ? Dil.sozler.ani.sade : Dil.sozler.ani.eski);
+        lines = lines.concat(m ? Dil.bag.zaman : Dil.bag.eski);
         if (m) {
             values.zaman = whenText(m.t, now);
             if (m.s) {
                 values.sarki = clip(m.s, 40);
-                lines = lines.concat(Sozler.ani.sarki, Turler.bag.sarki);
+                lines = lines.concat(Dil.sozler.ani.sarki, Dil.bag.sarki);
             }
             if (m.p > 0) {
                 values.odak = m.p;
-                lines = lines.concat(Sozler.ani.odak, Turler.bag.odak);
+                lines = lines.concat(Dil.sozler.ani.odak, Dil.bag.odak);
             }
             if (m.j && m.j.length) {
                 values.is = clip(m.j[m.j.length - 1], 40);
-                lines = lines.concat(Sozler.ani.is, Turler.bag.is);
+                lines = lines.concat(Dil.sozler.ani.is, Dil.bag.is);
             }
             if (m.k)
-                lines = lines.concat(Sozler.ani[m.k === "odak" ? "odakTuru" : m.k]);
+                lines = lines.concat(Dil.sozler.ani[m.k === "odak" ? "odakTuru" : m.k]);
         }
         if (color >= colorCount)
-            lines = lines.concat(Sozler.ani.nadir);
+            lines = lines.concat(Dil.sozler.ani.nadir);
         return lines.map(line => fill(line, now, values));
     }
     // Saksidaki cicek hakkinda: acmis (list) veya buyuyen
     function potLine(now, list, jobLines) {
-        const values = { renk: Cicek.renkAdi[tint], no: flowers + 1 };
+        const values = { renk: Dil.t(Cicek.renkAdi[tint]), no: flowers + 1 };
         let lines = list;
         if (jobs.length) {
             values.is = clip(jobs[jobs.length - 1], 40);
             lines = lines.concat(jobLines);
         }
         if (ripe) {
-            const type = potSpecies();
+            const type = Dil.turOf(potSpecies());
             values.tur = type.ad;
             values.anlam = type.anlam;
-            lines = lines.concat(Turler.acilis);
+            lines = lines.concat(Dil.acilis);
         }
         return fill(pick(lines), now, values);
     }
     function harvestLine(now) {
-        return potLine(now, Sozler.toplarken, Sozler.acanIs);
+        return potLine(now, Dil.sozler.toplarken, Dil.sozler.acanIs);
     }
     function loveLine(now) {
-        return fill(pick(flowers > 0 ? Sozler.ask.concat(Sozler.askBahce) : Sozler.ask), now);
+        return fill(pick(flowers > 0 ? Dil.sozler.ask.concat(Dil.sozler.askBahce) : Dil.sozler.ask), now);
     }
     // Son toplanan cicek
     function newestLine(now) {
@@ -609,8 +672,8 @@ QtObject {
             return pick(stories(Math.floor(Math.random() * flowers), now));
         if (roll < 0.8)
             return loveLine(now);
-        return potLine(now, ripe ? Sozler.toplarken : Sozler.buyuyen.concat(Sozler.evre[stage]),
-                       ripe ? Sozler.acanIs : Sozler.buyuyenIs);
+        return potLine(now, ripe ? Dil.sozler.toplarken : Dil.sozler.buyuyen.concat(Dil.sozler.evre[stage]),
+                       ripe ? Dil.sozler.acanIs : Dil.sozler.buyuyenIs);
     }
     // Kendiliginden soylenen soz hep ciceklerle ilgilidir
     function musing(now) {
@@ -633,11 +696,11 @@ QtObject {
     // focus ("calisma", "mola", "duraklat"), clock, battery (dusukse yuzde), next (hatirlatma)
     function greet(context, now) {
         if (context.unread)
-            return pick(Sozler.cevap);
+            return pick(Dil.sozler.cevap);
         if (context.thinking)
-            return pick(Sozler.mesgul);
+            return pick(Dil.sozler.mesgul);
         if (context.focus === "calisma" && ripe)
-            return potLine(now, Sozler.acanOdakta, Sozler.acanIs);
+            return potLine(now, Dil.sozler.acanOdakta, Dil.sozler.acanIs);
         if (context.harvesting)
             return harvestLine(now);
         if (context.focus !== "calisma")
@@ -648,61 +711,78 @@ QtObject {
         const task = context.task || null;
         const short = task ? (task.text.length > 40 ? task.text.slice(0, 39) + "…" : task.text) : "";
         const values = { sayac: context.clock || "", pil: context.battery, siradaki: context.next || "",
-                         is: short, bekleme: task ? task.days : 0 };
+                         is: short, bekleme: task ? task.days : 0, sanatci: context.artist || "" };
+        const favorite = context.music && (/kepler/i.test(context.artist || "") || Tema.sanatciMi(context.artist));
         if (context.focus === "calisma")
-            return fill(pick(Sozler.odak), now, values);
+            return fill(pick(Dil.sozler.odak), now, values);
         // Yeni toplanan cicek: once iki sozden biri, sonra dortte biri onunla ilgili
         const current = phase(now);
         const special = context.visitor || context.asleep || context.battery >= 0;
         if (current !== "olagan" && !special && Math.random() < shares[current])
             return newestLine(now);
         if (context.focus === "mola")
-            return fill(pick(Sozler.mola), now, values);
+            return fill(pick(Dil.sozler.mola), now, values);
         if (context.focus === "duraklat")
-            return fill(pick(Sozler.odakDuraklat), now, values);
+            return fill(pick(Dil.sozler.odakDuraklat), now, values);
         if (context.visitor)
-            return pick(Sozler.ziyaretci[context.visitor]);
+            return pick(Dil.sozler.ziyaretci[context.visitor]);
         if (context.asleep)
-            return pick(Sozler.uyandirma);
+            return pick(Dil.sozler.uyandirma);
         if (context.battery >= 0 && context.battery !== undefined)
-            return fill(pick(Sozler.pil), now, values);
+            return fill(pick(Dil.sozler.pil), now, values);
         if (current === "olagan" && Math.random() < shares.olagan)
             return anyFlowerLine(now);
 
         const date = new Date(now), hour = date.getHours(), weekday = date.getDay();
-        const time = hour >= 5 && hour < 11 ? Sozler.sabah : hour >= 11 && hour < 18 ? Sozler.gunduz
-            : hour >= 18 ? Sozler.aksam : Sozler.gece;
-        const day = weekday === 1 ? Sozler.pazartesi : weekday === 5 ? Sozler.cuma
-            : weekday === 0 || weekday === 6 ? Sozler.haftasonu : null;
+        const time = hour >= 5 && hour < 11 ? Dil.sozler.sabah : hour >= 11 && hour < 18 ? Dil.sozler.gunduz
+            : hour >= 18 ? Dil.sozler.aksam : Dil.sozler.gece;
+        const day = weekday === 1 ? Dil.sozler.pazartesi : weekday === 5 ? Dil.sozler.cuma
+            : weekday === 0 || weekday === 6 ? Dil.sozler.haftasonu : null;
         // [agirlik, liste]
-        const groups = [[18, Sozler.genel], [22, Sozler.mizah], [18, time], [10, Sozler.beraber]];
+        const groups = [[18, Dil.sozler.genel], [22, Dil.sozler.mizah], [18, time], [10, Dil.sozler.beraber], [1, Dil.sozler.kepler], [4, Dil.sozler.gybe]];
         if (day)
             groups.push([8, day]);
         if (context.music)
-            groups.push([18, Sozler.muzik]);
+            groups.push([18, Dil.sozler.muzik]);
+        if (favorite)
+            groups.push([90, /kepler/i.test(context.artist) ? Dil.sozler.keplerCalar : Dil.sozler.sevilenCalar]);
         if (session >= 120)
-            groups.push([12, Sozler.uzun]);
+            groups.push([12, Dil.sozler.uzun]);
         if (custom.length > 0)
             groups.push([26, custom]);
         if (name)
-            groups.push([8, Sozler.adli]);
+            groups.push([8, Dil.sozler.adli]);
+        if (Tema.dogumGunu(now))
+            groups.push([70, Dil.sozler.dogumGunu]);
         if (festiveAllowed && festiveDay(now))
-            groups.push([14, Sozler.yilbasi]);
+            groups.push([14, Dil.sozler.yilbasi]);
+        else if (festiveAllowed && halloweenDay(now))
+            groups.push([14, Dil.sozler.cadi]);
+        else if (periodic(now))
+            groups.push([8, Dil.sozler[periodic(now)]]);
+        groups.push([2, Dil.sozler.gizli]);
+        if (specialDay(now))
+            groups.push([60, Dil.sozler[specialDay(now)]]);
+        if (hour === 3)
+            groups.push([30, Dil.sozler.gece3]);
+        groups.push([0.5, Dil.sozler.epona]);
+        if (context.music && /epona/i.test(song))
+            groups.push([95, Dil.sozler.eponaCalar]);
         if (context.next)
-            groups.push([9, Sozler.siradaki]);
+            groups.push([9, Dil.sozler.siradaki]);
         if (task)
-            groups.push([task.days > 0 ? 34 : 18, task.days > 0 ? Sozler.durtmeEski : Sozler.durtme]);
+            groups.push([task.days > 0 ? 34 : 18, task.days > 0 ? Dil.sozler.durtmeEski : Dil.sozler.durtme]);
         let roll = Math.random() * groups.reduce((sum, g) => sum + g[0], 0);
         const group = groups.find(g => (roll -= g[0]) < 0) || groups[0];
         // Kullanicinin kendi sozleri ve is hatirlatmalari oldugu gibi kalir
-        const own = group[1] === custom || group[1] === Sozler.durtme || group[1] === Sozler.durtmeEski;
+        const own = group[1] === custom || group[1] === Dil.sozler.durtme || group[1] === Dil.sozler.durtmeEski;
         return fill(pick(own ? group[1] : withoutFlowers(group[1])), now, values);
     }
     function petted() {
-        return pick(Sozler.sevme);
+        return pick(Dil.sozler.sevme);
     }
     // Bahcenin ustune gelince
     function summary(now) {
-        return flowers + " çiçek · " + (trees ? trees + " ağaç · " : "") + days(now) + ". gün · " + span(minutes);
+        return Dil.f("{n} çiçek · ", { n: flowers }) + (trees ? Dil.f("{n} ağaç · ", { n: trees }) : "") + Dil.f("{gun}. gün · {sure}", { gun: days(now), sure: span(minutes) });
     }
 }

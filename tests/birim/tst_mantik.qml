@@ -43,6 +43,12 @@ Item {
                 { tag: "her gun", yazi: "her gün 22:00 su", at: an(2026,10,29,22), metin: "su", tekrar: "gunluk" },
                 { tag: "hafta ici", yazi: "hafta içi 09:00 ders", at: an(2026,10,30,9), metin: "ders", tekrar: "haftaici" },
                 { tag: "her cuma", yazi: "her cuma 18:00 prova", at: an(2026,11,4,18), metin: "prova", tekrar: "haftalik" },
+                { tag: "her ay gunlu", yazi: "her ayın 15'i 10:00 kira", at: an(2026,11,15,10), metin: "kira", tekrar: "aylik" },
+                { tag: "her ay sayi", yazi: "her ay 1 10:00 fatura", at: an(2026,11,1,10), metin: "fatura", tekrar: "aylik" },
+                { tag: "her ay sonda", yazi: "kira her ayın 15. günü 09:30", at: an(2026,11,15,9,30), metin: "kira", tekrar: "aylik" },
+                { tag: "her ay 31 kasimda 30a kayar", yazi: "her ay 31 09:00 rapor", at: an(2026,10,30,9), metin: "rapor", tekrar: "aylik" },
+                { tag: "her ay gunsuz bugun gecmis", yazi: "her ay 10:00 su", at: an(2026,11,29,10), metin: "su", tekrar: "aylik" },
+                { tag: "her ay gunsuz bugun gelecek", yazi: "her ay 20:00 su", at: an(2026,10,29,20), metin: "su", tekrar: "aylik" },
                 { tag: "metinde sayi", yazi: "19:00 2 ekmek al", at: an(2026,10,29,19), metin: "2 ekmek al", tekrar: "" }
             ];
         }
@@ -87,6 +93,25 @@ Item {
             compare(new Date(r.items.find(x => x.text === "su").at).toString(), new Date(an(2026,11,2,15)).toString());
             r.load("{bozuk"); compare(r.items.length, 0);
             r.load('[{"text":5},{"text":"x","at":-1},{"text":"y","at":' + t0 + ',"repeat":"x"}]'); compare(r.items.length, 1); compare(r.items[0].repeat, "");
+        }
+        function test_034_aylik() {
+            let s = Z.ayristir("her ayın 15'i 10:00 kira", t0); compare(s.day, 15);
+            s = Z.ayristir("her ay 31 09:00 x", t0); compare(s.day, 31);
+            verify(!!Z.ayristir("her ay 32 10:00 x", t0).error);
+            verify(!!Z.ayristir("her ay kira", t0).error);          // saat yok
+            // 31'i olmayan aylarda ayin son gunune kayar, sonra 31'e doner
+            const a = (y, m, g, sa) => new Date(y, m, g, sa, 0).getTime();
+            compare(Z.sonraki("aylik", a(2027,0,31,10), a(2027,0,31,11), 31), a(2027,1,28,10));
+            compare(Z.sonraki("aylik", a(2027,1,28,10), a(2027,1,28,11), 31), a(2027,2,31,10));
+            compare(Z.sonraki("aylik", a(2028,0,31,10), a(2028,0,31,11), 31), a(2028,1,29,10));      // artik yil
+            compare(Z.sonraki("aylik", a(2026,11,15,10), a(2026,11,15,10), 15), a(2027,0,15,10));    // yil donumu
+            compare(Z.tekrarAdi("aylik", a(2026,11,15,10), 15), "her ayın 15. günü");
+            // kayitli hatirlatma: Tamam deyince gun korunur
+            r.load("[]"); const it = r.add("her ay 31 09:00 rapor", t0); compare(it.day, 31); compare(new Date(it.at).getDate(), 30);
+            r.done(it.id, it.at + 1000); compare(new Date(r.items[0].at).getDate(), 31); compare(new Date(r.items[0].at).getMonth(), 11);
+            const k = r.save(); r.load("[]"); r.load(k); compare(r.items[0].day, 31); compare(r.items[0].repeat, "aylik");
+            r.load('[{"text":"x","at":1796000000000,"repeat":"aylik","day":99}]'); compare(r.items[0].day, new Date(1796000000000).getDate());
+            r.load("[]");
         }
         function test_035_sohbetten() {
             r.load("");
